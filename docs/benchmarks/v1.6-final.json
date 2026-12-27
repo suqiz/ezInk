@@ -1,0 +1,170 @@
+{
+  "version": "ezInk 1.6.0 go1.27.5 linux/amd64",
+  "binary_bytes": 25735991,
+  "binary_sha256": "245072e5fb4edf6351cf7e790e5b6bf9296ebdb12ec27bb2466e26abc31b04f4",
+  "fixture_sha256": "991508056c1f7eec222c8390c9986fd072e816cc78432251b972943c800fa737",
+  "port": 45443,
+  "100": {
+    "batch_ms": 317.698,
+    "build_ms": [
+      226.883,
+      247.825,
+      226.369
+    ],
+    "build_peak_rss_kib": 25596,
+    "build_median_ms": 226.883,
+    "repeated_release_bytes": 2101248,
+    "total_release_bytes": 2846720,
+    "startup_ms": 33.347,
+    "idle_kib": {
+      "Rss": 22728,
+      "Pss": 22724
+    },
+    "manifest_bytes": 27766,
+    "first_home_ms": 2.0765,
+    "home_bytes": 5918,
+    "home_gzip_bytes": 1120,
+    "css_bytes": 7648,
+    "css_gzip_bytes": 2499,
+    "home": {
+      "p50_ms": 0.3247,
+      "p95_ms": 0.454,
+      "p99_ms": 1.1707
+    },
+    "article": {
+      "p50_ms": 0.3275,
+      "p95_ms": 0.5968,
+      "p99_ms": 0.7093
+    },
+    "read_syscalls_per_request": 4.76,
+    "after_public_kib": {
+      "Rss": 23256,
+      "Pss": 23252
+    },
+    "new_connection_home": {
+      "p50_ms": 0.4555,
+      "p95_ms": 0.9484,
+      "p99_ms": 0.9484
+    },
+    "missing_asset": {
+      "p50_ms": 0.2693,
+      "p95_ms": 0.3362,
+      "p99_ms": 0.3362
+    },
+    "article_4_connections": {
+      "p50_ms": 0.8365,
+      "p95_ms": 1.8128,
+      "p99_ms": 4.5977
+    },
+    "dashboard_bytes": 19110,
+    "dashboard": {
+      "p50_ms": 1.7814,
+      "p95_ms": 2.3303,
+      "p99_ms": 2.3303
+    },
+    "media": {
+      "p50_ms": 1.0929,
+      "p95_ms": 1.4654,
+      "p99_ms": 1.4654
+    },
+    "releases": {
+      "p50_ms": 2.5837,
+      "p95_ms": 2.7514,
+      "p99_ms": 2.7514
+    },
+    "after_admin_kib": {
+      "Rss": 66752,
+      "Pss": 66748
+    },
+    "editor_js_bytes": 449880
+  },
+  "1000": {
+    "batch_ms": 1875.826,
+    "build_ms": [
+      1383.253,
+      1341.141,
+      1400.879
+    ],
+    "build_peak_rss_kib": 49372,
+    "build_median_ms": 1383.253,
+    "repeated_release_bytes": 17018880,
+    "total_release_bytes": 25538560,
+    "startup_ms": 65.832,
+    "idle_kib": {
+      "Rss": 27364,
+      "Pss": 27360
+    },
+    "manifest_bytes": 266096,
+    "first_home_ms": 1.8137,
+    "home_bytes": 5987,
+    "home_gzip_bytes": 1125,
+    "css_bytes": 7648,
+    "css_gzip_bytes": 2499,
+    "home": {
+      "p50_ms": 0.2522,
+      "p95_ms": 0.2916,
+      "p99_ms": 0.3548
+    },
+    "article": {
+      "p50_ms": 0.249,
+      "p95_ms": 0.2898,
+      "p99_ms": 0.3179
+    },
+    "read_syscalls_per_request": 4.95,
+    "after_public_kib": {
+      "Rss": 27456,
+      "Pss": 27452
+    },
+    "new_connection_home": {
+      "p50_ms": 0.3442,
+      "p95_ms": 0.5188,
+      "p99_ms": 0.5188
+    },
+    "missing_asset": {
+      "p50_ms": 0.2427,
+      "p95_ms": 0.2783,
+      "p99_ms": 0.2783
+    },
+    "article_4_connections": {
+      "p50_ms": 0.6237,
+      "p95_ms": 1.51,
+      "p99_ms": 2.2704
+    },
+    "dashboard_bytes": 19250,
+    "dashboard": {
+      "p50_ms": 2.6307,
+      "p95_ms": 2.7602,
+      "p99_ms": 2.7602
+    },
+    "media": {
+      "p50_ms": 0.8479,
+      "p95_ms": 1.1109,
+      "p99_ms": 1.1109
+    },
+    "releases": {
+      "p50_ms": 14.3506,
+      "p95_ms": 15.6624,
+      "p99_ms": 15.6624
+    },
+    "after_admin_kib": {
+      "Rss": 32404,
+      "Pss": 32400
+    },
+    "editor_js_bytes": 449880
+  },
+  "backup": {
+    "backup_ms": 566.944,
+    "restore_ms": 2626.171,
+    "archive_bytes": 1994780
+  },
+  "switch": {
+    "first_ms": 0.3586,
+    "second_ms": 0.5095,
+    "concurrent_samples": 9619,
+    "concurrent": {
+      "p50_ms": 1.0046,
+      "p95_ms": 2.9136,
+      "p99_ms": 5.1979
+    }
+  }
+}

@@ -1,0 +1,8 @@
+[Unit]
+Description=Renew the ezInk HTTPS certificate
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/certbot renew --quiet --config-dir /etc/ezink/acme --work-dir /var/lib/ezink-acme --logs-dir /var/log/ezink-acme --deploy-hook /opt/ezink/reload-nginx

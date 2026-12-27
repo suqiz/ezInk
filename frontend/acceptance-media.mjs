@@ -1,0 +1,228 @@
+// Run with EZINK_BINARY and optionally CHROMIUM_PATH. Uses a disposable loopback site.
+import assert from 'node:assert/strict';
+import {spawn,execFileSync} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
+import {once} from 'node:events';
+import {mkdtemp,mkdir,writeFile,unlink,readFile,readdir} from 'node:fs/promises';
+import {createServer} from 'node:net';
+import path from 'node:path';
+import {chromium} from 'playwright-core';
+
+const root=await mkdtemp('/tmp/ezink-media-browser-');
+const shots=process.env.EZINK_SCREENSHOTS || path.join(root,'screenshots');
+await mkdir(shots,{recursive:true});
+const socket=createServer();socket.listen(0,'127.0.0.1');await once(socket,'listening');
+const addr='127.0.0.1:'+socket.address().port;socket.close();await once(socket,'close');
+const base='http://'+addr, binary=path.resolve(process.env.EZINK_BINARY);
+const password=randomBytes(32).toString('hex'),passfile=path.join(root,'password');
+await writeFile(passfile,password,{mode:0o600});
+try{execFileSync(binary,['init','--instance',path.join(root,'site'),'--addr',addr,'--user','writer','--password-file',passfile])}
+finally{await unlink(passfile)}
+const server=spawn(binary,['serve','--instance',path.join(root,'site')],{stdio:['ignore','ignore','pipe']});
+let browser;
+try{
+ const [ready]=await once(server.stderr,'data');assert.match(ready.toString(),/listening on/);
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});
+ const context=await browser.newContext({viewport:{width:1440,height:900}});
+ const page=await context.newPage();
+ await page.goto(base+'/admin/login');
+ await page.locator('[name=username]').fill('writer');await page.locator('[name=password]').fill(password);
+ await page.getByRole('button',{name:'Log in'}).click();await page.waitForURL('**/admin/');
+ const csrf=await page.locator('[name=csrf]').first().inputValue();
+ const pngs=await page.evaluate(()=>{
+  const c=document.createElement('canvas');c.width=320;c.height=180;const ctx=c.getContext('2d');
+  return Array.from({length:45},(_,i)=>{const gradient=ctx.createLinearGradient(0,0,0,180);gradient.addColorStop(0,'#b9d9dc');gradient.addColorStop(1,'#658482');ctx.fillStyle=gradient;ctx.fillRect(0,0,320,180);
+   for(let n=0;n<3;n++){ctx.beginPath();ctx.moveTo(0,180);for(let x=0;x<=320;x+=8)ctx.lineTo(x,75+n*27+Math.sin(x/45+i+n)*15);ctx.lineTo(320,180);ctx.fillStyle=['#809d9c','#4c7271','#305654'][n];ctx.fill()}return c.toDataURL('image/png').split(',')[1]});
+ });
+ const headers={Origin:base,Accept:'application/json'};
+ async function upload(index,copy=false){
+  return await context.request.post(base+'/admin/media',{headers,multipart:{csrf,file:{name:'IMG_'+index+'.png',mimeType:'image/png',buffer:Buffer.from(pngs[index],'base64')},...(copy?{copy:'1'}:{})}});
+ }
+ const ids=[];
+ for(let i=0;i<45;i++){const r=await upload(i);assert.equal(r.status(),200);ids.push((await r.json()).id)}
+ async function post(route,fields){
+  const r=await context.request.post(base+'/admin/'+route,{headers,form:{csrf,...fields}});
+  assert(r.ok(),route+' '+r.status());return r;
+ }
+ await post('collections',{name:'东京会议'});
+ const collections=await (await context.request.get(base+'/admin/collections?format=json')).json();
+ await post('media/'+ids[0]+'/collections',{collection:String(collections[0].id)});
+ await post('media/'+ids[0]+'/metadata',{display_name:'东京会议照片',description:'私有备注'});
+ const saved=await post('content',{kind:'post',title:'Tokyo Conference',body:'![Published alt](media:'+ids[0]+')',date:'2025-01-01T00:00:00',language:'en'});
+ const content=await saved.json();
+ await post('content/'+content.id+'/publish',{revision:String(content.revision)});
+ await page.goto(base+'/admin/media?q=Tokyo%20Conference');
+ assert.equal(await page.locator('.media-card').count(),1);
+ await page.screenshot({path:path.join(shots,'media-desktop.png'),fullPage:true});
+ await page.getByText('东京会议照片',{exact:true}).click();
+ await page.screenshot({path:path.join(shots,'media-detail.png'),fullPage:true});
+ await page.getByRole('link',{name:'Back to media'}).click();
+ assert.match(page.url(),/q=Tokyo/);
+ await page.goto(base+'/admin/media');
+ await page.locator('.media-card img').first().waitFor();
+ await page.screenshot({path:path.join(shots,'media-grid.png')});
+ await page.getByRole('button',{name:'Select images'}).click();
+ await page.locator('input[form="media-batch"]').first().check();
+ assert.match(await page.locator('[data-selection-count]').textContent(),/1 selected/);
+ await page.getByRole('button',{name:'Cancel selection'}).click();
+ await page.locator('[name=collection]').first().selectOption(String(collections[0].id));
+ await page.getByRole('button',{name:'Search',exact:true}).click();
+ assert.equal(await page.locator('.media-card').count(),1);
+ await post('collections',{name:'Fieldwork'});
+ await page.reload();
+ const other=(await (await context.request.get(base+'/admin/collections?format=json')).json()).find(c=>c.name==='Fieldwork');
+ async function batch(action){
+  await page.locator('[data-selection-toggle]').click();
+  assert.equal(await page.locator('.delete-image:visible').count(),0);
+  await page.locator('input[form="media-batch"]').first().check();
+  await page.locator('#media-batch select').selectOption(String(other.id));
+  await page.locator('#media-batch button[value='+action+']').click();
+ }
+ await batch('add');
+ await batch('remove');
+ assert.equal(await page.locator('.media-card').count(),0);
+ await page.goto(base+'/admin/media?collection='+other.id);
+ assert.equal(await page.locator('.media-card').count(),1);
+ await post('media/'+ids[0]+'/collections',{collection:String(collections[0].id)});
+ await page.goto(base+'/admin/collections');
+ await page.screenshot({path:path.join(shots,'collections.png'),fullPage:true});
+ await page.goto(base+'/admin/media');
+ await page.locator('[data-media-upload] input[type=file]').setInputFiles({name:'renamed.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
+ await page.getByRole('button',{name:'Upload',exact:true}).click();
+ await page.getByRole('button',{name:'Use existing'}).waitFor();
+ await page.screenshot({path:path.join(shots,'duplicate.png')});
+ await page.getByRole('button',{name:'Cancel',exact:true}).click();
+ await page.goto(base+'/admin/content/new?kind=post');
+ await page.locator('[name=title]').fill('New unsaved note');
+ await page.locator('#insert-image').click();
+ await page.locator('#image-alt').fill('Independent alt');
+ let releaseSlow,startedSlow;
+ const slowStarted=new Promise(r=>startedSlow=r),slowRelease=new Promise(r=>releaseSlow=r);
+ await page.route('**/admin/media-library?**',async route=>{
+  if(new URL(route.request().url()).searchParams.get('q')==='slow'){
+   startedSlow();await slowRelease;await route.continue().catch(()=>{});
+  }else await route.continue();
+ });
+ await page.locator('#image-search [name=q]').fill('slow');
+ await slowStarted;
+ await page.locator('#image-search [name=q]').fill('Tokyo Conference');
+ await page.locator('#library button').filter({hasText:'东京会议照片'}).waitFor();
+ releaseSlow();
+ await page.unrouteAll({behavior:'wait'});
+ await page.locator('#library button').first().click();
+ await page.locator('#insert-image').click();
+ await page.locator('#image-scope').selectOption('this');
+ await page.locator('#library button').first().waitFor();
+ assert.equal(await page.locator('#library button').count(),1);
+ await page.screenshot({path:path.join(shots,'editor-picker.png')});
+ assert.equal(await page.locator('#library img').getAttribute('src'),'/admin/media/'+ids[0]+'/thumbnail');
+ await page.keyboard.press('Escape');
+ await page.locator('#mode-toggle').click();
+ await page.locator('.cm-content').waitFor();
+ await page.locator('.cm-content').focus();
+ await page.keyboard.press('Control+Home');
+ await page.keyboard.press('ArrowRight');
+ await page.locator('#insert-image').click();
+ assert.equal(await page.locator('#image-alt').inputValue(),'Independent alt');
+ await page.locator('#image-alt').fill('Panel [A]');
+ await page.getByRole('button',{name:'Save alt text'}).click();
+ await page.keyboard.press('Control+Home');
+ await page.keyboard.press('ArrowRight');
+ await page.locator('#insert-image').click();
+ assert.equal(await page.locator('#image-alt').inputValue(),'Panel [A]');
+ await page.locator('#image-alt').fill('Independent alt');
+ await page.getByRole('button',{name:'Save alt text'}).click();
+ await page.locator('#insert-image').click();
+ await page.locator('#image-scope').selectOption('this');
+ await page.locator('#library button').first().waitFor();
+ await page.keyboard.press('Escape');
+ await page.locator('#mode-toggle').click();
+ await page.locator('#visual-editor .ProseMirror').waitFor();
+ await page.locator('#insert-image').click();
+ await page.locator('#image-file').setInputFiles({name:'same.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
+ await page.getByRole('button',{name:'Use existing'}).waitFor();
+ assert(await page.locator('#publish-button').isDisabled()||await page.locator('.upload-row').count());
+ await page.locator('#publish-button').click();
+ assert.match(await page.locator('#save-status').textContent(),/Wait for image uploads/);
+ await page.locator('.upload-row').getByRole('button',{name:'Cancel',exact:true}).click();
+ await page.locator('.upload-row').waitFor({state:'detached'});
+ await page.locator('#insert-image').click();
+ await page.locator('#image-file').setInputFiles({name:'same.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
+ await page.getByRole('button',{name:'Use existing'}).waitFor();
+ await page.getByRole('button',{name:'Use existing'}).click();
+ await page.locator('.upload-row').waitFor({state:'detached'});
+ await page.locator('#insert-image').click();
+ await page.locator('#image-file').setInputFiles({name:'copy.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
+ await page.getByRole('button',{name:'Upload a copy'}).waitFor();
+ await page.getByRole('button',{name:'Upload a copy'}).click();
+ await page.locator('.upload-row').waitFor({state:'detached'});
+ await page.locator('#publish-button').click();
+ // Publication is explicitly confirmed in the existing editor workflow.
+ await page.locator('#publish-check[open]').waitFor();
+ const publication=page.waitForResponse(r=>/\/admin\/content\/\d+\/publish$/.test(r.url())&&r.request().method()==='POST');
+ const reopened=page.waitForEvent('domcontentloaded');
+ await page.locator('#confirm-publish').click();
+ await publication;
+ await page.waitForURL(/\/admin\/content\/\d+$/);
+ await reopened;
+ const markdown=await page.locator('#body').inputValue();
+ assert.match(markdown,/Independent alt/);
+ const references=[...markdown.matchAll(/media:([a-f0-9]{32})/g)].map(match=>match[1]);
+ assert.equal(references.length,3);
+ assert.equal(references.filter(id=>id===ids[0]).length,2);
+ assert.equal(new Set(references).size,2);
+ assert(!markdown.includes('东京会议照片'));
+ const archiveDir=path.join(root,'site','current','archives');
+ const pages=await Promise.all((await readdir(archiveDir)).filter(n=>n.endsWith('.html')).map(n=>readFile(path.join(archiveDir,n),'utf8')));
+ const published=pages.find(text=>text.includes('<title>New unsaved note'))||'';
+ assert.match(published,/Independent alt/);assert(!published.includes('私有备注'));
+ 
+ const publicURL=await page.locator('.permalink a').getAttribute('href');
+ const article=await context.request.get(base+publicURL);
+ assert.equal(article.status(),200);
+ assert.equal(await article.text(),published);
+ assert.doesNotMatch(await (await context.request.get(base+'/feed')).text(),/私有备注|东京会议照片/);
+ const mobile=await browser.newContext({viewport:{width:390,height:844},colorScheme:'dark',storageState:await context.storageState()});
+ const mp=await mobile.newPage();await mp.goto(base+'/admin/media');
+ assert(await mp.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
+ await mp.screenshot({path:path.join(shots,'media-mobile-dark.png')});
+ await mp.locator('[name=q]').focus();await mp.keyboard.press('Tab');
+ async function mobileShot(name){
+  assert(await mp.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),name);
+  await mp.screenshot({path:path.join(shots,name+'.png')});
+ }
+ await mp.goto(base+'/admin/media/'+ids[0]+'/details');
+ await mobileShot('mobile-details');
+ await mp.goto(base+'/admin/collections');
+ await mobileShot('mobile-collections');
+ await mp.goto(base+'/admin/media');
+ await mp.locator('[name=file]').setInputFiles({name:'duplicate.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
+ await mp.getByRole('button',{name:'Upload',exact:true}).click();
+ await mp.getByRole('button',{name:'Use existing'}).waitFor();
+ await mobileShot('mobile-duplicate');
+ await mp.goto(base+'/admin/content/new?kind=page');
+ if(!await mp.locator('#insert-image').isVisible())await mp.locator('#format-toggle').click();
+ await mp.locator('#insert-image').click();
+ await mp.locator('#image-scope').selectOption('recent');
+ await mp.locator('#library button').first().waitFor();
+ assert(await mp.locator('#insert-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth));
+ await mobileShot('mobile-picker');
+ const plain=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844},storageState:await context.storageState()});
+ const pp=await plain.newPage();await pp.goto(base+'/admin/media');
+ await pp.locator('[name=q]').fill('东京会议');await pp.getByRole('button',{name:'Search',exact:true}).click();
+ assert.equal(await pp.locator('.media-card').count(),1);
+ await pp.getByText('东京会议照片',{exact:true}).click();
+ await pp.locator('[name=description]').fill('更新备注');
+ await pp.getByRole('button',{name:'Save details'}).click();
+ assert.equal(await pp.locator('[name=description]').inputValue(),'更新备注');
+ await pp.goto(base+'/admin/media?q=Tokyo');
+ await pp.locator('[name=file]').setInputFiles({name:'duplicate.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
+ await pp.getByRole('button',{name:'Upload',exact:true}).click();
+ await pp.getByRole('link',{name:'Use existing'}).waitFor();
+ await pp.getByRole('link',{name:'Cancel'}).click();
+ assert.match(pp.url(),/q=Tokyo/);
+ await plain.close();await mobile.close();await context.close();
+ console.log('PASS media browser workflow; screenshots:',shots);
+}finally{
+ await browser?.close();server.kill('SIGTERM');await once(server,'exit').catch(()=>{});
+}

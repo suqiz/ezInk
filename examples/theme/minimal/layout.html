@@ -1,0 +1,19 @@
+{{define "head"}}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+{{if .Preview}}<meta name="robots" content="noindex,nofollow">{{end}}
+<title>{{.Title}} · {{.Site.Title}}</title><meta name="description" content="{{.Description}}">
+{{if .Canonical}}<link rel="canonical" href="{{.Canonical}}"><meta property="og:url" content="{{.Canonical}}">{{end}}
+<meta property="og:title" content="{{.Title}}"><meta property="og:description" content="{{.Description}}">
+<link rel="stylesheet" href="{{.CSS}}"><link rel="alternate" type="application/rss+xml" title="RSS" href="/feed">
+</head><body><header><a class="brand" href="/">{{.Site.Title}}</a><p>{{.Site.Subtitle}}</p>
+<nav aria-label="Main navigation">{{range .Site.Navigation}}<a href="{{.URL}}">{{.Label}}</a>{{end}} <a href="/feed">RSS</a></nav></header><main>{{end}}
+{{define "foot"}}</main><footer>{{.Site.License}} · <a href="/feed">Subscribe</a></footer></body></html>{{end}}
+{{define "list"}}{{template "head" .}}
+{{if .Heading}}<h1>{{.Heading}}</h1>{{end}}
+{{range .Posts}}<article><h2><a href="{{.URL}}">{{.Title}}</a></h2><p class="meta">{{.Date}} · {{$.Site.Author}}{{range .Categories}} · <a href="/archives/category/{{.Slug}}">{{.Name}}</a>{{end}}</p><div class="body">{{.HTML}}</div></article>{{end}}
+{{if .Prev}}<a href="{{.Prev}}">Previous</a>{{end}} {{if .Next}}<a href="{{.Next}}">Next</a>{{end}}
+{{template "foot" .}}{{end}}
+{{define "single"}}{{template "head" .}}<article><h1>{{.Post.Title}}</h1>
+<p class="meta">{{.Post.Date}} · {{.Site.Author}}{{range .Post.Categories}} · <a href="/archives/category/{{.Slug}}">{{.Name}}</a>{{end}}</p>
+<div class="body">{{.Post.HTML}}</div></article>{{template "foot" .}}{{end}}
+{{define "notfound"}}{{template "head" .}}<h1>Page not found</h1><p><a href="/">Return home</a></p>{{template "foot" .}}{{end}}

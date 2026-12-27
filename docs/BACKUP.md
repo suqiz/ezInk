@@ -1,5 +1,17 @@
 # Backup and restore
 
+## Admin transfer
+
+Use **Backup & Restore** in the sidebar on both running instances. Download the full backup on the source. On the destination, select the file, confirm replacement, then click **Restore from Backup**. Only import archives you trust. Check that you know the source administrator password first. The import replaces the account and clears sessions on the destination. New exports omit login sessions. The CLI and admin use the same archive format.
+
+Save edits first. Browser-only recovery data, local backup folders and import work files are excluded. Exports and imports serialize admin writes. During restore, the server verifies and rebuilds in a temporary directory, then briefly pauses reads to switch sites. The destination keeps its own `config.toml`. A changed base URL triggers a new build for generated links. Manually entered absolute URLs and historical releases retain their original URLs.
+
+Allow space for the upload, extracted files and rebuilt releases. Limits are 2 GiB of file data and 100,000 files. For large transfers, update reverse proxy body limits and timeouts for the two backup endpoints as shown in the [Nginx example](../examples/deployment/production/blog.example.org.conf). The application allows 30 minutes to upload and one hour total for transfer and processing.
+
+The previous site remains under `backups/pre-restore-*/old` in the destination instance. Treat it as sensitive, including its sessions. To recover it, stop the service, run the CLI backup command on that directory, and restore the resulting archive to a new directory. Retain or remove the old copy according to your backup policy after checking the restored site. If interrupted during the switch, the next startup rolls back an uncommitted switch automatically.
+
+## Offline commands
+
 Stop the instance service first. Offline commands use the instance lock and report a busy instance if it is running. Use new output paths.
 
 ```bash

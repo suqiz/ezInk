@@ -48,4 +48,4 @@
 - Improved dashboard filtering, media management, revision comparison, theme previews, and mobile writing.
 - Added tab-scoped recovery, conflict copies, and storage failure notices.
 - Added release retention previews, manual protection, and interruption recovery. Improved manifest and static asset caching.
-- Updated to schema 4 and render version 5. Back up before upgrading. See the [upgrade guide](docs/V1_2_UPGRADE.md).
+- Updated to schema 4 and render version 5. Back up before upgrading. See the upgrade documentation.

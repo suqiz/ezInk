@@ -12,4 +12,4 @@
 
 ## v1.3 scope
 
-Future-dated content is published immediately after confirmation. Backups are offline. Static search, release deduplication, WebP, and online backups remain candidates for future evaluation. Mobile acceptance used Chromium viewport simulation.
+Future-dated content is published immediately after confirmation. Static search, release deduplication and WebP remain candidates for future evaluation. Mobile acceptance used Chromium viewport simulation.

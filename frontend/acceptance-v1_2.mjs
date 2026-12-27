@@ -237,7 +237,7 @@ async function login(p) {
   await open(p, '/admin/login');
   await p.locator('[name=username]').fill('writer');
   await p.locator('[name=password]').fill(password);
-  await p.getByRole('button', {name: 'Log in'}).click();
+  await p.getByRole('button', {name: 'Log In'}).click();
   await p.waitForURL(base + '/admin/');
 }
 
@@ -414,11 +414,11 @@ async function management(p, {first, notebook}) {
   await open(p, '/admin/releases');
   await shot(p, 'releases');
   await p.locator('input[name=keep]').fill('1');
-  await p.getByRole('button', {name:'Preview cleanup'}).click();
+  await p.getByRole('button', {name:'Preview Cleanup'}).click();
   await p.locator('input[name=confirm]').waitFor();
   await shot(p, 'cleanup-preview');
   await p.locator('input[name=confirm]').check();
-  await p.getByRole('button', {name:'Remove listed releases'}).click();
+  await p.getByRole('button', {name:'Remove Listed Releases'}).click();
   await p.waitForURL('**/admin/releases');
   assert.equal(await p.locator('.releases li').count(), 2);
   await open(p, '/admin/trash');
@@ -473,6 +473,8 @@ async function management(p, {first, notebook}) {
   await p.locator('[name=title]').fill(current);
   const opened = p.context().waitForEvent('page');
   const response = p.context().waitForEvent('response', r => r.url() === base + '/admin/site-preview');
+  await p.locator('.edit-more summary').click();
+  assert.match(await p.locator('#site-preview').innerText(), /Current content · published theme/);
   await p.locator('#site-preview').click();
   const preview = await opened;
   const result = await response;
@@ -488,7 +490,7 @@ async function management(p, {first, notebook}) {
   await shot(preview, 'site-preview-mobile');
   await preview.close();
   await p.locator('[name=title]').fill(notebook.title);
-  await p.getByRole('button', {name: 'Save draft', exact: true}).click();
+  await p.getByRole('button', {name: 'Save Draft', exact: true}).click();
   await p.waitForFunction(() => document.querySelector('#save-status').textContent === 'Saved draft');
   console.log('PASS editor, settings, keyboard, history, media, releases and trash');
 }
@@ -537,7 +539,7 @@ async function recovery(p, {first}) {
   assert.equal(await title.inputValue(), 'Notes on the evening tide');
   assert.equal(await p.locator('[name=category]:checked').count(), 2);
   assert.match(await p.locator('[name=summary]').inputValue(), /quay/);
-  await p.getByRole('button', {name: 'Save draft', exact: true}).click();
+  await p.getByRole('button', {name: 'Save Draft', exact: true}).click();
   await p.waitForURL(/\/admin\/content\/\d+$/);
   await p.locator('.ProseMirror').waitFor();
   assert.equal(await p.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('ezink-recovery:')).length), 0);
@@ -560,11 +562,11 @@ async function recovery(p, {first}) {
   await open(p, editor);
   await title.fill('The cartographer’s notebook');
   const saved = p.waitForResponse(r => r.url().endsWith(editor) && r.request().method() === 'POST');
-  await p.getByRole('button', {name: 'Save draft', exact: true}).click();
+  await p.getByRole('button', {name: 'Save Draft', exact: true}).click();
   assert((await saved).ok());
   await stale.locator('[name=title]').fill('A notebook for the crossing');
   const conflict = stale.waitForResponse(r => r.url().endsWith(editor) && r.status() === 409);
-  await stale.getByRole('button', {name: 'Save draft', exact: true}).click();
+  await stale.getByRole('button', {name: 'Save Draft', exact: true}).click();
   await conflict;
   await stale.getByText(/Conflict/).first().waitFor();
   await shot(stale, 'conflict');
@@ -614,15 +616,15 @@ async function logoutClearsRecovery(p) {
   await other.locator('[name=title]').fill('Unsaved in the tab signing out');
   await other.waitForFunction(() => Object.keys(sessionStorage).some(k => k.startsWith('ezink-recovery:')));
   other.once('dialog', d => d.dismiss());
-  await other.getByRole('button', {name: 'Log out'}).click();
+  await other.getByRole('button', {name: 'Log Out'}).click();
   assert(await other.evaluate(() => Object.keys(sessionStorage).some(k => k.startsWith('ezink-recovery:'))));
   assert(await p.evaluate(() => Object.keys(sessionStorage).some(k => k.startsWith('ezink-recovery:'))));
   other.on('dialog', d => d.accept());
-  await other.getByRole('button', {name: 'Log out'}).click();
+  await other.getByRole('button', {name: 'Log Out'}).click();
   await other.waitForURL('**/admin/login');
   assert.equal(await other.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('ezink-recovery:')).length), 0,
     'The editor must not recreate a draft during logout');
-  await p.getByText('Signed out. Download a copy before leaving.').waitFor();
+  await p.getByText('Signed out. Download a Copy before leaving.').waitFor();
   assert.equal(await p.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('ezink-recovery:')).length), 0);
   await p.locator('[name=title]').fill('Still editing after sign out');
   await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -689,7 +691,7 @@ async function acceptance(page, fixture) {
   await open(plain, '/admin/content/new?kind=post');
   await plain.locator('[name=title]').fill('No scripts required');
   await plain.locator('#body').fill('A plain Markdown draft.');
-  await plain.getByRole('button', {name: 'Save draft', exact: true}).click();
+  await plain.getByRole('button', {name: 'Save Draft', exact: true}).click();
   await plain.waitForURL(/\/admin\/content\/\d+$/);
   assert.equal(await plain.locator('#body').inputValue(), 'A plain Markdown draft.');
   await ctx.close();

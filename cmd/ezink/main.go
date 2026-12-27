@@ -180,16 +180,19 @@ func run(args []string) error {
 		server := &http.Server{Handler: app.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
+		go app.Performance.Run(ctx, abs)
+		shutdownDone := make(chan error, 1)
 		go func() {
 			<-ctx.Done()
 			shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
-			server.Shutdown(shutdown)
+			shutdownDone <- server.Shutdown(shutdown)
 		}()
 		log.Printf("ezInk %s listening on %s for %s", c.Mode, c.Addr, c.BaseURL)
 		e = server.Serve(listener)
 		if e == http.ErrServerClosed {
-			return nil
+			// Keep the database and instance lock alive while requests drain.
+			return <-shutdownDone
 		}
 		return e
 	default:

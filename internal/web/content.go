@@ -27,7 +27,7 @@ func dashboardKind(kind string) string {
 	}
 }
 func (a *App) edit(w http.ResponseWriter, r *http.Request) {
-	p := basePage(r, "Edit content")
+	p := basePage(r, "Edit Content")
 	p.Editor = true
 	loc, e := a.siteTime(&p)
 	if e != nil {
@@ -39,7 +39,10 @@ func (a *App) edit(w http.ResponseWriter, r *http.Request) {
 		if kind != "page" {
 			kind = "post"
 		}
-		p.Title = "New " + kind
+		p.Title = "New Post"
+		if kind == "page" {
+			p.Title = "New Page"
+		}
 		p.Action = "/admin/content"
 		p.CreateKey = auth.Token()
 		p.Revision = store.Revision{Kind: kind, Language: "", Date: time.Now().UTC().Truncate(time.Second).Format(time.RFC3339)}
@@ -283,7 +286,7 @@ func (a *App) confirmPublication(w http.ResponseWriter, r *http.Request, revisio
 	if !future || r.FormValue("confirm_future") == "1" {
 		return true
 	}
-	p := basePage(r, "Confirm publication")
+	p := basePage(r, "Confirm Publication")
 	p.ConfirmAction = r.URL.Path
 	p.ConfirmValues = r.Form["revision"]
 	p.ConfirmTitles = titles

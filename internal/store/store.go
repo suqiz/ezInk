@@ -21,27 +21,47 @@ type Store struct {
 	Dir string
 }
 type Site struct {
-	Language   string `json:"language,omitempty"`
-	Title      string `json:"title"`
-	Subtitle   string `json:"subtitle"`
-	Author     string `json:"author"`
-	Timezone   string `json:"timezone"`
-	License    string `json:"license"`
-	Theme      string `json:"theme"`
-	Navigation []Nav  `json:"navigation"`
-	FeedLimit  int    `json:"feed_limit,omitempty"`
-	FeedMode   string `json:"feed_mode,omitempty"`
+	Logo             []byte `json:"logo,omitempty"`
+	Icon             []byte `json:"icon,omitempty"`
+	Language         string `json:"language,omitempty"`
+	Title            string `json:"title"`
+	Subtitle         string `json:"subtitle"`
+	Author           string `json:"author"`
+	Timezone         string `json:"timezone"`
+	License          string `json:"license"`
+	Theme            string `json:"theme"`
+	Navigation       []Nav  `json:"navigation"`
+	HomePostsPerPage int    `json:"home_posts_per_page,omitempty"`
+	FeedLimit        int    `json:"feed_limit,omitempty"`
+	FeedMode         string `json:"feed_mode,omitempty"`
 }
 type Nav struct {
 	Label string `json:"label"`
 	URL   string `json:"url"`
 }
 
+const DefaultHomePostsPerPage = 10
+
+// Releases created before 1.5.1 have no homepage page size.
+func (s Site) HomePageSize() int {
+	if s.HomePostsPerPage <= 0 {
+		return DefaultHomePostsPerPage
+	}
+	return s.HomePostsPerPage
+}
+
 func DefaultSite() Site {
-	return Site{Language: "en", Title: "My site", Timezone: "Asia/Shanghai", Theme: "default", License: "CC BY-NC-SA 4.0", FeedLimit: 20, FeedMode: "full"}
+	return Site{Language: "en", Title: "My site", Timezone: "Asia/Shanghai", Theme: "default", License: "CC BY-NC-SA 4.0", HomePostsPerPage: DefaultHomePostsPerPage, FeedLimit: 20, FeedMode: "full"}
 }
 func Now() string { return time.Now().UTC().Format(time.RFC3339Nano) }
 func Open(dir string) (*Store, error) {
+	if err := rollbackRestore(dir); err != nil {
+		return nil, err
+	}
+	return openDatabase(dir)
+}
+
+func openDatabase(dir string) (*Store, error) {
 	path, err := filepath.Abs(filepath.Join(dir, "private", "ezink.db"))
 	if err != nil {
 		return nil, err

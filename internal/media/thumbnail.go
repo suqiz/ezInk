@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"image/png"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -151,4 +152,19 @@ func Select(vs []store.Variant, role string, width int) (store.Variant, error) {
 		}
 	}
 	return list[len(list)-1], nil
+}
+
+// BrandImage keeps a small, metadata-free PNG in the settings snapshot so
+// drafts, backups and release rollbacks carry their own identity.
+func BrandImage(name string, r io.Reader) ([]byte, error) {
+	processing.Lock()
+	defer processing.Unlock()
+	_, img, _, _, err := decode(name, r)
+	if err != nil {
+		return nil, err
+	}
+	w, h := dimensions(img.Bounds().Dx(), img.Bounds().Dy(), 128, 128)
+	var buf bytes.Buffer
+	err = png.Encode(&buf, resize(img, w, h))
+	return buf.Bytes(), err
 }

@@ -27,7 +27,7 @@ try{
  const page=await context.newPage();
  await page.goto(base+'/admin/login');
  await page.locator('[name=username]').fill('writer');await page.locator('[name=password]').fill(password);
- await page.getByRole('button',{name:'Log in'}).click();await page.waitForURL('**/admin/');
+ await page.getByRole('button',{name:'Log In'}).click();await page.waitForURL('**/admin/');
  const csrf=await page.locator('[name=csrf]').first().inputValue();
  const pngs=await page.evaluate(()=>{
   const c=document.createElement('canvas');c.width=320;c.height=180;const ctx=c.getContext('2d');
@@ -56,15 +56,15 @@ try{
  await page.screenshot({path:path.join(shots,'media-desktop.png'),fullPage:true});
  await page.getByText('东京会议照片',{exact:true}).click();
  await page.screenshot({path:path.join(shots,'media-detail.png'),fullPage:true});
- await page.getByRole('link',{name:'Back to media'}).click();
+ await page.getByRole('link',{name:'Back to Media'}).click();
  assert.match(page.url(),/q=Tokyo/);
  await page.goto(base+'/admin/media');
  await page.locator('.media-card img').first().waitFor();
  await page.screenshot({path:path.join(shots,'media-grid.png')});
- await page.getByRole('button',{name:'Select images'}).click();
+ await page.getByRole('button',{name:'Select Images'}).click();
  await page.locator('input[form="media-batch"]').first().check();
  assert.match(await page.locator('[data-selection-count]').textContent(),/1 selected/);
- await page.getByRole('button',{name:'Cancel selection'}).click();
+ await page.getByRole('button',{name:'Cancel Selection'}).click();
  await page.locator('[name=collection]').first().selectOption(String(collections[0].id));
  await page.getByRole('button',{name:'Search',exact:true}).click();
  assert.equal(await page.locator('.media-card').count(),1);
@@ -89,7 +89,7 @@ try{
  await page.goto(base+'/admin/media');
  await page.locator('[data-media-upload] input[type=file]').setInputFiles({name:'renamed.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
  await page.getByRole('button',{name:'Upload',exact:true}).click();
- await page.getByRole('button',{name:'Use existing'}).waitFor();
+ await page.getByRole('button',{name:'Use Existing'}).waitFor();
  await page.screenshot({path:path.join(shots,'duplicate.png')});
  await page.getByRole('button',{name:'Cancel',exact:true}).click();
  await page.goto(base+'/admin/content/new?kind=post');
@@ -125,13 +125,13 @@ try{
  await page.locator('#insert-image').click();
  assert.equal(await page.locator('#image-alt').inputValue(),'Independent alt');
  await page.locator('#image-alt').fill('Panel [A]');
- await page.getByRole('button',{name:'Save alt text'}).click();
+ await page.getByRole('button',{name:'Save Alt Text'}).click();
  await page.keyboard.press('Control+Home');
  await page.keyboard.press('ArrowRight');
  await page.locator('#insert-image').click();
  assert.equal(await page.locator('#image-alt').inputValue(),'Panel [A]');
  await page.locator('#image-alt').fill('Independent alt');
- await page.getByRole('button',{name:'Save alt text'}).click();
+ await page.getByRole('button',{name:'Save Alt Text'}).click();
  await page.locator('#insert-image').click();
  await page.locator('#image-scope').selectOption('this');
  await page.locator('#library button').first().waitFor();
@@ -140,7 +140,7 @@ try{
  await page.locator('#visual-editor .ProseMirror').waitFor();
  await page.locator('#insert-image').click();
  await page.locator('#image-file').setInputFiles({name:'same.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
- await page.getByRole('button',{name:'Use existing'}).waitFor();
+ await page.getByRole('button',{name:'Use Existing'}).waitFor();
  assert(await page.locator('#publish-button').isDisabled()||await page.locator('.upload-row').count());
  await page.locator('#publish-button').click();
  assert.match(await page.locator('#save-status').textContent(),/Wait for image uploads/);
@@ -148,13 +148,13 @@ try{
  await page.locator('.upload-row').waitFor({state:'detached'});
  await page.locator('#insert-image').click();
  await page.locator('#image-file').setInputFiles({name:'same.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
- await page.getByRole('button',{name:'Use existing'}).waitFor();
- await page.getByRole('button',{name:'Use existing'}).click();
+ await page.getByRole('button',{name:'Use Existing'}).waitFor();
+ await page.getByRole('button',{name:'Use Existing'}).click();
  await page.locator('.upload-row').waitFor({state:'detached'});
  await page.locator('#insert-image').click();
  await page.locator('#image-file').setInputFiles({name:'copy.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
- await page.getByRole('button',{name:'Upload a copy'}).waitFor();
- await page.getByRole('button',{name:'Upload a copy'}).click();
+ await page.getByRole('button',{name:'Upload a Copy'}).waitFor();
+ await page.getByRole('button',{name:'Upload a Copy'}).click();
  await page.locator('.upload-row').waitFor({state:'detached'});
  await page.locator('#publish-button').click();
  // Publication is explicitly confirmed in the existing editor workflow.
@@ -198,7 +198,7 @@ try{
  await mp.goto(base+'/admin/media');
  await mp.locator('[name=file]').setInputFiles({name:'duplicate.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
  await mp.getByRole('button',{name:'Upload',exact:true}).click();
- await mp.getByRole('button',{name:'Use existing'}).waitFor();
+ await mp.getByRole('button',{name:'Use Existing'}).waitFor();
  await mobileShot('mobile-duplicate');
  await mp.goto(base+'/admin/content/new?kind=page');
  if(!await mp.locator('#insert-image').isVisible())await mp.locator('#format-toggle').click();
@@ -213,12 +213,12 @@ try{
  assert.equal(await pp.locator('.media-card').count(),1);
  await pp.getByText('东京会议照片',{exact:true}).click();
  await pp.locator('[name=description]').fill('更新备注');
- await pp.getByRole('button',{name:'Save details'}).click();
+ await pp.getByRole('button',{name:'Save Details'}).click();
  assert.equal(await pp.locator('[name=description]').inputValue(),'更新备注');
  await pp.goto(base+'/admin/media?q=Tokyo');
  await pp.locator('[name=file]').setInputFiles({name:'duplicate.png',mimeType:'image/png',buffer:Buffer.from(pngs[0],'base64')});
  await pp.getByRole('button',{name:'Upload',exact:true}).click();
- await pp.getByRole('link',{name:'Use existing'}).waitFor();
+ await pp.getByRole('link',{name:'Use Existing'}).waitFor();
  await pp.getByRole('link',{name:'Cancel'}).click();
  assert.match(pp.url(),/q=Tokyo/);
  await plain.close();await mobile.close();await context.close();

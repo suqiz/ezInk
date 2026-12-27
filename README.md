@@ -1,6 +1,6 @@
 # ezInk
 
-ezInk is a lightweight single-author Markdown writing and static publishing platform. Built with Go and SQLite, it brings editing, revision history, media management, and publishing into one application. The admin interface, default theme, and database migrations are embedded in the binary. No Node.js, external database service, or CDN is required at runtime.
+ezInk is a lightweight self-hosted single-author Markdown writing and static publishing platform. Built with Go and SQLite, it brings editing, revision history, media management, and publishing into one application. The admin interface, default theme, and database migrations are embedded in the binary. No Node.js, external database service, or CDN is required at runtime.
 
 ## Quick start
 
@@ -65,3 +65,7 @@ Run `bash scripts/build-release.sh` to build a Linux amd64 candidate and release
 - [Configuration](docs/CONFIG.md), [themes](docs/THEMES.md), and [backup and restore](docs/BACKUP.md)
 - [Operations](docs/OPERATIONS.md) and [known limitations](docs/LIMITATIONS.md)
 - [Changelog](CHANGELOG.md)
+
+## License
+
+ezInk is licensed under the [MIT License](LICENSE). Third-party notices are available in [docs/licenses](docs/licenses/).

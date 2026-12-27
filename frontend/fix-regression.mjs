@@ -32,12 +32,13 @@ try{
  for(let i=0;;i++){try{if((await fetch(base+'/healthz')).ok)break}catch{}if(i>100||server.exitCode!==null)throw Error(log);await new Promise(r=>setTimeout(r,100))}
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
  const ctx=await browser.newContext({viewport:{width:1440,height:900}});const page=await ctx.newPage();page.setDefaultTimeout(10000);
- await page.goto(base+'/admin/login');await page.locator('[name=username]').fill('writer');await page.locator('[name=password]').fill(password);await page.getByRole('button',{name:'Log in'}).click();await page.waitForURL('**/admin/');
+ await page.goto(base+'/admin/login');await page.locator('[name=username]').fill('writer');await page.locator('[name=password]').fill(password);await page.getByRole('button',{name:'Log In'}).click();await page.waitForURL('**/admin/');
  const visual=page.locator('.ProseMirror'),body=page.locator('#body'),button=name=>page.getByRole('button',{name,exact:true});
  async function publishAndWait(){
   const navigation=page.waitForEvent('framenavigated');
   const published=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/publish'));
   await button('Publish').click();
+  await page.locator('#confirm-publish').click();
   await published;
   await navigation;
   await page.locator('.ProseMirror').waitFor();
@@ -53,9 +54,45 @@ try{
   }
   await page.locator('[name=title]').fill('Test '+randomUUID());
  }
- async function saved(){await button('Save draft').click();await page.locator('.secondary-actions').waitFor();await visual.waitFor()}
+ async function saved(){await button('Save Draft').click();await page.locator('.secondary-actions').waitFor();await visual.waitFor()}
  async function input(s){await visual.click();await page.keyboard.insertText(s)}
  async function preview(){await button('Preview').click();await page.locator('#preview').waitFor();await page.waitForFunction(()=>document.querySelector('#preview').innerHTML.length>0)}
+ await check('manual draft feedback and consistent homepage typography',async()=>{
+  await fresh();await input('First entry');await saved();
+  const feedback=page.locator('#save-feedback');
+  await feedback.getByText('Draft saved',{exact:true}).waitFor();
+  await button('Save Draft').click();
+  await feedback.getByText('No changes to save',{exact:true}).waitFor();
+  await input(' updated');
+  assert.equal(await feedback.textContent(),'');
+  await page.waitForFunction(()=>document.querySelector('#save-status').textContent.startsWith('Saved ·'));
+  await page.setViewportSize({width:390,height:844});
+  try{
+   await page.locator('.edit-more summary').click();
+   await button('Save Draft').click();
+   await feedback.getByText('No changes to save',{exact:true}).waitFor();
+  }finally{await page.setViewportSize({width:1440,height:900})}
+  await page.route(page.url(),route=>route.abort(),{times:1});
+  await input(' more');await button('Save Draft').click();
+  await page.locator('#save-status').filter({hasText:'Save failed'}).waitFor();
+  assert.equal(await feedback.textContent(),'');
+  await publishAndWait();
+  await fresh();await input('Second entry');await saved();await publishAndWait();
+  const home=await ctx.newPage();
+  try{
+   await home.goto(base);
+   for(const width of [1440,390]){
+    await home.setViewportSize({width,height:900});
+    const styles=await home.locator('.journal-home .listing').evaluateAll(entries=>entries.slice(0,2).map(entry=>
+     ['h2 a','.excerpt'].map(selector=>{
+      const {font,color,lineHeight}=getComputedStyle(entry.querySelector(selector));
+      return {font,color,lineHeight};
+     })));
+    assert.equal(styles.length,2);
+    assert.deepEqual(styles[0],styles[1]);
+   }
+  }finally{await home.close()}
+ });
  await check('2 publish waits for upload started during save',async()=>{
   await fresh();await input('Original');await saved();const url=page.url();await publishAndWait();await page.goto(url);await visual.waitFor();
   await visual.click();await page.keyboard.press('Control+End');await page.keyboard.insertText(' new text');
@@ -66,7 +103,7 @@ try{
   await page.route('**/admin/content/*',saveRoute);await page.route('**/admin/media',uploadRoute);page.on('request',listener);
   try{
    await button('Publish').click();await saveSeen.promise;
-   await button('Insert image').click();await page.locator('#image-file').setInputFiles(file);await uploadSeen.promise;
+   await button('Insert Image').click();await page.locator('#image-file').setInputFiles(file);await uploadSeen.promise;
    saveRelease.release();await page.waitForFunction(()=>document.querySelector('#save-status').textContent!=='Saving…');
    assert.equal(publishes,0,'publish sent while upload blocked');
    uploadRelease.release();await page.waitForFunction(()=>document.querySelector('.ProseMirror img')&&!document.querySelector('.upload-row'));
@@ -96,7 +133,7 @@ try{
   assert.equal(await visual.locator('h2').textContent(),'第三段');
  });
  await check('4 alt survives preview and public output',async()=>{
-  await fresh();await visual.click();await button('Insert image').click();await page.locator('#image-alt').fill('街角（北京） · A & B');
+  await fresh();await visual.click();await button('Insert Image').click();await page.locator('#image-alt').fill('街角（北京） · A & B');
   await page.locator('#image-file').setInputFiles(file);await page.waitForFunction(()=>document.querySelector('.ProseMirror img')&&!document.querySelector('.upload-row'));
   await preview();assert.equal(await page.locator('#preview img').getAttribute('alt'),'街角（北京） · A & B');
   await button('Write').click();await saved();const url=page.url();await publishAndWait();
@@ -106,17 +143,17 @@ try{
   await page.goto(url);assert.equal(await visual.locator('img:not(.ProseMirror-separator)').getAttribute('alt'),'街角（北京） · A & B');
  });
  await check('5 upload replaces selected image',async()=>{
-  await fresh();await visual.click();await button('Insert image').click();await page.locator('#image-file').setInputFiles(file);
+  await fresh();await visual.click();await button('Insert Image').click();await page.locator('#image-file').setInputFiles(file);
   await page.waitForFunction(()=>document.querySelector('.ProseMirror img')&&!document.querySelector('.upload-row'));
-  await visual.locator('img:not(.ProseMirror-separator)').click();await button('Insert image').click();assert((await page.locator('#dialog-content h2').textContent()).includes('Edit image'));
+  await visual.locator('img:not(.ProseMirror-separator)').click();await button('Insert Image').click();assert((await page.locator('#dialog-content h2').textContent()).includes('Edit Image'));
   await page.locator('#image-file').setInputFiles(file);
   await page.waitForFunction(()=>!document.querySelector('.upload-row'));
   assert.equal(await visual.locator('img:not(.ProseMirror-separator)').count(),1);
  });
  await check('6 mobile reserved and invalid slug focus',async()=>{
   await page.setViewportSize({width:390,height:844});await fresh('page');await page.locator('[name=title]').fill('Media');
-  await button('Open content settings').click();assert.notEqual(await page.locator('[name=slug]').inputValue(),'media');
-  await page.locator('[name=slug]').fill('bad space');await button('Close settings').click();await button('Preview').click();await button('Save draft').click();
+  await button('Open Content Settings').click();assert.notEqual(await page.locator('[name=slug]').inputValue(),'media');
+  await page.locator('[name=slug]').fill('bad space');await button('Close Settings').click();await button('Preview').click();await button('Save Draft').click();
   await page.waitForFunction(()=>document.activeElement?.name==='slug');
   assert(await page.locator('[name=slug]').isVisible());assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  });
@@ -127,7 +164,7 @@ try{
   const listen=r=>{if(r.method()==='POST'&&r.url().endsWith('/publish'))count++};
   await page.route('**/admin/media',route);page.on('request',listen);
   try{
-   await button('Insert image').click();await page.locator('#image-file').setInputFiles(file);await seen.promise;
+   await button('Insert Image').click();await page.locator('#image-file').setInputFiles(file);await seen.promise;
    await button('Publish').click();assert.equal(count,0);
    release.release();await page.waitForFunction(()=>!document.querySelector('.upload-row')&&document.querySelector('.ProseMirror img:not(.ProseMirror-separator)'));
    await publishAndWait();assert.equal(count,1);
@@ -160,9 +197,9 @@ try{
   await page.goto(url);assert.equal(await visual.locator('strong').textContent(),'示例，');
  });
  await check('5 replacement tracks edits and preserves original on cancellation',async()=>{
-  await fresh();await input('Before ');await button('Insert image').click();await page.locator('#image-file').setInputFiles(file);
+  await fresh();await input('Before ');await button('Insert Image').click();await page.locator('#image-file').setInputFiles(file);
   const img=visual.locator('img:not(.ProseMirror-separator)');await img.waitFor();const first=await body.inputValue();
-  await img.click();await button('Insert image').click();
+  await img.click();await button('Insert Image').click();
   const seen=gate(),release=gate();const route=async r=>{seen.release();await release.promise;await r.continue()};
   await page.route('**/admin/media',route);
   try{
@@ -173,12 +210,12 @@ try{
    const md=await body.inputValue();assert.equal((md.match(/media:/g)||[]).length,1);assert.notEqual(/media:[a-f0-9]+/.exec(md)[0],/media:[a-f0-9]+/.exec(first)[0]);
    assert(md.includes('Prefix')&&md.includes('Suffix'));assert.equal(await img.count(),1);
    await page.unrouteAll({behavior:'wait'});
-   await img.click();await button('Insert image').click();await page.route('**/admin/media',r=>r.abort());
+   await img.click();await button('Insert Image').click();await page.route('**/admin/media',r=>r.abort());
    await page.locator('#image-file').setInputFiles(file);await button('Cancel').waitFor();await button('Cancel').click();
    assert.equal(await body.inputValue(),md);
    await page.unrouteAll({behavior:'wait'});
-   await img.click();await button('Insert image').click();await page.locator('#image-alt').fill('New alt');await button('Save alt text').click();
-   assert.equal(await img.getAttribute('alt'),'New alt');await img.click();await button('Insert image').click();await button('Remove image').click();
+   await img.click();await button('Insert Image').click();await page.locator('#image-alt').fill('New alt');await button('Save Alt Text').click();
+   assert.equal(await img.getAttribute('alt'),'New alt');await img.click();await button('Insert Image').click();await button('Remove Image').click();
    assert.equal(await img.count(),0);await button('Undo').click();assert.equal(await img.count(),1);
   }finally{release.release();await page.unrouteAll({behavior:'wait'})}
  });
@@ -188,16 +225,16 @@ try{
   const match='**/admin/content/*';
   async function controls(label){
    await page.waitForFunction(x=>document.querySelector('#save-status').textContent.includes(x),label);
-   for(const name of ['Download local copy','Save draft','Publish']){
+   for(const name of ['Download Local Copy','Save Draft','Publish']){
     const b=button(name);await b.scrollIntoViewIfNeeded();const box=await b.boundingBox();assert(box&&box.x>=0&&box.x+box.width<=390&&box.y>=0&&box.y+box.height<=844,name+' outside viewport');
     assert(await b.isEnabled());
    }
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
-  await page.route(match,r=>r.abort());await button('Save draft').click();await controls('Save failed');
+  await page.route(match,r=>r.abort());await button('Save Draft').click();await controls('Save failed');
   await page.screenshot({path:path.join(output,'mobile-save-error.png')});
   await page.unrouteAll({behavior:'wait'});await page.route(match,r=>r.fulfill({status:409,body:'Conflict'}));
-  await button('Save draft').click();await controls('Conflict');
+  await button('Save Draft').click();await controls('Conflict');
   await page.screenshot({path:path.join(output,'mobile-conflict.png')});
   await page.unrouteAll({behavior:'wait'});
   for(const width of [768,1440]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert(await button('Publish').isVisible())}
@@ -226,7 +263,7 @@ try{
  await check('4 distinct alt text across editor preview public and RSS',async()=>{
   await fresh();await input('Alt examples');const alts=['街角（北京） · A & B','山野笔记，清晨。','A & B','A "quote" [brackets] \\ 中文'];
   for(let i=0;i<alts.length;i++){
-   await page.keyboard.press('Control+End');await page.keyboard.press('Enter');await button('Insert image').click();
+   await page.keyboard.press('Control+End');await page.keyboard.press('Enter');await button('Insert Image').click();
    await page.locator('#image-alt').fill(alts[i]);
    if(i===0){await page.locator('#image-file').setInputFiles(file);await page.waitForFunction(()=>!document.querySelector('.upload-row'))}
    else {const id=/media:([a-f0-9]{32})/.exec(await body.inputValue())[1];await page.locator('#library button').filter({has:page.locator('img[src*='+JSON.stringify(id)+']')}).click()}
@@ -244,8 +281,8 @@ try{
   assert.deepEqual(decoded,[alts,alts]);await page.goto(url);assert.deepEqual(await imgs.evaluateAll(xs=>xs.map(x=>x.alt)),alts);
  });
  await check('5 removed replacement target cannot overwrite text',async()=>{
-  await fresh();await input('Keep text');await button('Insert image').click();await page.locator('#image-file').setInputFiles(file);
-  const img=visual.locator('img:not(.ProseMirror-separator)');await img.waitFor();await img.click();await button('Insert image').click();
+  await fresh();await input('Keep text');await button('Insert Image').click();await page.locator('#image-file').setInputFiles(file);
+  const img=visual.locator('img:not(.ProseMirror-separator)');await img.waitFor();await img.click();await button('Insert Image').click();
   const seen=gate(),release=gate();await page.route('**/admin/media',async r=>{seen.release();await release.promise;await r.continue()});
   try{
    await page.locator('#image-file').setInputFiles(file);await seen.promise;
@@ -256,9 +293,9 @@ try{
  });
  await check('6 reserved path and preview show field reason',async()=>{
   await page.setViewportSize({width:390,height:844});await fresh('page');await page.locator('[name=title]').fill('Media');
-  await button('Open content settings').click();const slug=page.locator('[name=slug]');assert.equal(await slug.inputValue(),'media-page');
+  await button('Open Content Settings').click();const slug=page.locator('[name=slug]');assert.equal(await slug.inputValue(),'media-page');
   await slug.fill('media');assert((await slug.evaluate(e=>e.validationMessage)).includes('reserved'));
-  await slug.fill('bad space');await button('Close settings').click();await button('Preview').click();await button('Save draft').click();
+  await slug.fill('bad space');await button('Close Settings').click();await button('Preview').click();await button('Save Draft').click();
   await page.waitForFunction(()=>document.activeElement?.name==='slug');
   assert.equal(await slug.inputValue(),'bad space');assert((await slug.evaluate(e=>e.validationMessage)).includes('lowercase'));
   await page.screenshot({path:path.join(output,'mobile-invalid-slug.png')});
@@ -281,16 +318,16 @@ try{
   await page.route('**/admin/content',async r=>{const response=await r.fetch();started.release();await save.promise;await r.fulfill({response})});
   await page.route('**/admin/media',async r=>{uploading.release();await upload.promise;await r.continue()});
   try{
-   await button('Save draft').click();await started.promise;
-   await button('Insert image').click();await page.locator('#image-file').setInputFiles(file);await uploading.promise;
+   await button('Save Draft').click();await started.promise;
+   await button('Insert Image').click();await page.locator('#image-file').setInputFiles(file);await uploading.promise;
    save.release();await page.waitForURL(/\/admin\/content\/\d+$/);
    upload.release();const img=visual.locator('img[src]');await img.waitFor();
    await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved draft');
    await page.reload();await img.click();
    if(await page.locator('#format-toggle[aria-expanded=false]').isVisible())await page.locator('#format-toggle').click();
-   await button('Insert image').click();
-   await page.locator('#image-alt').fill('');await button('Save alt text').click();
-   await button('Save draft').click();await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved draft');
+   await button('Insert Image').click();
+   await page.locator('#image-alt').fill('');await button('Save Alt Text').click();
+   await button('Save Draft').click();await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved draft');
    await page.reload();assert.equal(await img.getAttribute('alt'),'');
    await preview();assert.equal(await page.locator('#preview img').getAttribute('alt'),'');
   }finally{save.release();upload.release();await page.unrouteAll({behavior:'wait'})}

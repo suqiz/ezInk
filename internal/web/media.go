@@ -42,7 +42,7 @@ func (a *App) mediaPost(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusConflict)
 			json.NewEncoder(w).Encode(map[string]any{"duplicate": map[string]any{"id": duplicate.ID, "name": duplicate.Original, "width": duplicate.Width, "height": duplicate.Height}})
 		} else {
-			p := basePage(r, "Matching image")
+			p := basePage(r, "Matching Image")
 			p.Duplicate = duplicate
 			p.Back = mediaBack(r.FormValue("back"))
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")

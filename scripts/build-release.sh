@@ -22,14 +22,15 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 "${GO:-go}" build -buildvcs=false -trimpat
 (cd "$package" && sha256sum ezink-linux-amd64 > SHA256SUMS)
 cp README.md CHANGELOG.md "$package/"
 cp docs/*.md "$package/docs/"
-cp -R docs/licenses "$package/docs/"
-cp docs/MEDIA_LIBRARY.md "$package/UPGRADE.md"
-cp docs/MEDIA_LIBRARY.md "$package/ROLLBACK.md"
-sed -n '/^## 1.4.0$/,/^## 1.3.0-rc.2$/{ /^## 1.3.0-rc.2$/d; p; }' CHANGELOG.md > "$package/RELEASE_NOTES.md"
+cp -R docs/licenses docs/benchmarks "$package/docs/"
+sed 's|](V1_6_|](docs/V1_6_|g' docs/V1_6_UPGRADE.md > "$package/UPGRADE.md"
+cp docs/V1_6_ROLLBACK.md "$package/ROLLBACK.md"
+sed 's|](V1_6_|](docs/V1_6_|g' docs/V1_6_RELEASE_NOTES.md > "$package/RELEASE_NOTES.md"
 cp scripts/verify-release.py "$package/scripts/"
 tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -C "$stage" -cf - "$name" | gzip -n > "$stage/$name.tar.gz"
 mkdir "$candidate"
 cp "$package"/{ezink-linux-amd64,SHA256SUMS,RELEASE_NOTES.md,UPGRADE.md,ROLLBACK.md} "$candidate/"
+cp -R "$package/docs" "$candidate/"
 (set -o noclobber; cat "$stage/$name.tar.gz" > "$archive")
 (cd dist && set -o noclobber && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
 echo "Created $candidate and $archive"

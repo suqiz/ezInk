@@ -20,7 +20,7 @@ func (a *App) collectionsGet(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(list)
 		return
 	}
-	p := basePage(r, "Manage collections")
+	p := basePage(r, "Manage Collections")
 	p.Collections = list
 	a.show(w, "collections", p)
 }

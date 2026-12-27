@@ -1,6 +1,6 @@
 # ezInk
 
-ezInk is a lightweight Markdown writing and static publishing platform for single authors. Built with Go and SQLite, it brings editing, revision history, media management, and publishing into one application. The admin interface, default theme, and database migrations are embedded in the binary. No Node.js, external database service, or CDN is required at runtime.
+ezInk is a lightweight single-author Markdown writing and static publishing platform. Built with Go and SQLite, it brings editing, revision history, media management, and publishing into one application. The admin interface, default theme, and database migrations are embedded in the binary. No Node.js, external database service, or CDN is required at runtime.
 
 ## Quick start
 

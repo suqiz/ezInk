@@ -1,6 +1,6 @@
 # ezInk
 
-ezInk is a lightweight self-hosted single-author Markdown writing and static publishing platform. Built with Go and SQLite, it brings editing, revision history, media management, and publishing into one application. The admin interface, default theme, and database migrations are embedded in the binary. No Node.js, external database service, or CDN is required at runtime.
+ezInk is a self-hosted Markdown writing and static publishing platform for single authors. Built with Go and SQLite, it brings editing, revision history, media management, and publishing into one application. The admin interface, default theme, and database migrations are embedded in the binary. No Node.js, external database service, or CDN is required at runtime.
 
 ## Quick start
 
@@ -27,6 +27,14 @@ Open the [admin interface](http://127.0.0.1:8081/admin/). Press Ctrl-C to stop t
 
 Temporary recovery data is stored in the current browser tab. If a conflict occurs, compare or download a copy. Signing out clears local recovery data, so save important work to the server.
 
+## Move a site to a new instance
+
+1. Sign in to the existing site and choose **Backup & Restore → Download Full Backup**.
+2. Initialize and start the destination instance, then sign in there. Under **Backup & Restore**, select the trusted `.tar.gz` file, confirm replacement and click **Restore from Backup**.
+3. Sign in with the original site's administrator credentials. The destination keeps its own address, base URL and mode. No restart is required.
+
+See [backup and restore](docs/BACKUP.md) for limits, proxy settings and recovery.
+
 ## Offline operations
 
 Stop the instance service before running these commands. Use new output paths.
@@ -39,7 +47,7 @@ Stop the instance service before running these commands. Use new output paths.
 ./ezink restore .local/ezink-backup.tar.gz --into .local/ezink-restored
 ```
 
-See the [WordPress import guide](docs/IMPORT.md) for migration instructions. Full backups contain account data, sessions, and original media. Restrict access and encrypt them at rest. Restoring clears sessions. Before upgrading, back up with the previous version and rehearse on an independent copy.
+See the [WordPress import guide](docs/IMPORT.md) for migration instructions. Full backups contain account data, drafts, and original media. Restrict access and encrypt them at rest. Restoring clears sessions. Before upgrading, back up with the previous version and rehearse on an independent copy.
 
 ## Development and testing
 
@@ -58,10 +66,16 @@ Editor source files live in `frontend/` and generated assets in `internal/assets
 
 Run `bash scripts/build-release.sh` to build a Linux amd64 candidate and release archive. The script refuses to overwrite existing output. After extraction, verify the binary with `sha256sum -c SHA256SUMS`.
 
+### Admin interface copy
+
+Use title case for navigation, headings, buttons, action links and short toolbar names. Capitalize the first and last words and keep articles, coordinating conjunctions and prepositions lowercase in the middle. Examples include **Backup & Restore**, **Move to Trash** and **Download a Copy**. Keep verb particles capitalized in **Log In** and **Log Out**.
+
+Use sentence case for field labels, select options, statuses, instructions and explanatory tooltips. Examples include **Site title**, **Newest first** and **Unsaved changes**. Preserve product names, acronyms and user content. Keep desktop, mobile, accessible names and dynamically created actions consistent.
+
 ## Documentation
 
-- [Upgrade guide](docs/V1_3_UPGRADE.md) and [rollback guide](docs/V1_3_ROLLBACK.md)
-- [Media library and upgrade guide](docs/MEDIA_LIBRARY.md)
+- [v1.6 upgrade guide](docs/V1_6_UPGRADE.md), [rollback guide](docs/V1_6_ROLLBACK.md), [release notes](docs/V1_6_RELEASE_NOTES.md), and [performance and storage](docs/V1_6_PERFORMANCE.md)
+- [Media Library and upgrade guide](docs/MEDIA_LIBRARY.md)
 - [Configuration](docs/CONFIG.md), [themes](docs/THEMES.md), and [backup and restore](docs/BACKUP.md)
 - [Operations](docs/OPERATIONS.md) and [known limitations](docs/LIMITATIONS.md)
 - [Changelog](CHANGELOG.md)

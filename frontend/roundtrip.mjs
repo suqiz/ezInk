@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parseSafely,imageIDs,findImageAt} from './visual.js';
+import {parseSafely,imageIDs,findImageAt,readingStats} from './visual.js';
 const media='0123456789abcdef0123456789abcdef';
 const supported=[
  '', 'Hello 中文 한국어\n\n## A heading\n\nA **bold** and *italic* word.\n',
@@ -29,3 +29,10 @@ assert.equal(findImageAt(escaped,3).alt,'panel [A]');
 assert.equal(findImageAt(escaped,escaped.length),null,'cursor after image must insert');
 assert.equal(findImageAt(escaped,0),null,'cursor before image must insert');
 assert.deepEqual(imageIDs('~~~\n![x](media:'+media+')\n~~~\n\nmedia:'+media+'\n\n`'+escaped+'`'),[]);
+
+assert.deepEqual(readingStats(''),{words:0,han:0,minutes:0});
+assert.deepEqual(readingStats('## Hello **world** 中文\n\n[Read more](https://example.org/long/path)'),{words:4,han:2,minutes:1});
+assert.deepEqual(readingStats('![Small image](media:'+media+')\n\n```js\nconst x = 1;\n```'),{words:5,han:0,minutes:1});
+
+assert.deepEqual(readingStats('inter**nation**al cafe\u0301s'),{words:2,han:0,minutes:1});
+assert.deepEqual(readingStats('first\nsecond  \nthird\n\nfourth'),{words:4,han:0,minutes:1});

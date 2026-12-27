@@ -18,6 +18,25 @@ const strike={parseDOM:[{tag:'s'},{tag:'del'}],toDOM(){return ['s',0]}};
 export const schema=new Schema({nodes:base.spec.nodes.update('image',imageSpec),marks:base.spec.marks.addBefore('code','strike',strike)});
 const md= new MarkdownIt('commonmark',{html:false}).enable('strikethrough');
 const gfm=new MarkdownIt({html:true,linkify:false});
+// Use the same Markdown tokenizer as the editor, so link destinations and
+// formatting markers do not inflate the estimate. Code is included as text.
+export function readingStats(source){
+ const parts=[];
+ for(const block of gfm.parse(source,{})){
+  if(block.type==='inline'){
+   let line='';
+   for(const token of block.children||[]){
+    if(token.type==='text'||token.type==='code_inline')line+=token.content;
+    else if(token.type==='softbreak'||token.type==='hardbreak')line+=' ';
+    else if(token.type==='image')line+=' '+(token.children||[]).map(child=>child.content).join('')+' ';
+   }
+   parts.push(line);
+  }else if(block.type==='fence'||block.type==='code_block')parts.push(block.content);
+ }
+ const text=parts.join(' '),han=(text.match(/\p{Script=Han}/gu)||[]).length;
+ const words=(text.replace(/\p{Script=Han}/gu,' ').match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’][\p{L}\p{N}][\p{L}\p{N}\p{M}]*)*/gu)||[]).length;
+ return {words,han,minutes:Math.ceil(words/200+han/400)};
+}
 // Capture positions from the Markdown parser so code spans and blocks cannot
 // be mistaken for images when editing the source.
 const imageRule=gfm.inline.ruler.__rules__.find(rule=>rule.name==='image').fn;

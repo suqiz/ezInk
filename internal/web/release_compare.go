@@ -196,7 +196,7 @@ func (a *App) compareReleases(w http.ResponseWriter, r *http.Request) {
 	}
 	// Stable presentation independent of map iteration.
 	sort.Slice(diff.Changes, func(i, j int) bool { return diff.Changes[i].URL < diff.Changes[j].URL })
-	p := basePage(r, "Release comparison")
+	p := basePage(r, "Release Comparison")
 	p.ReleaseDiff = diff
 	p.RollbackPreview = rollback
 	a.show(w, "release-compare", p)
@@ -260,15 +260,15 @@ func humanBytes(n int64) string {
 }
 
 func (a *App) storageGet(w http.ResponseWriter, r *http.Request) {
-	p := basePage(r, "Storage overview")
+	p := basePage(r, "Storage Overview")
 	v, err := a.storageOverview()
 	if err != nil {
 		fail(w, err)
 		return
 	}
 	p.Storage = []storageLine{
-		{"Current release", humanBytes(v.Current)}, {"Historical releases", humanBytes(v.History)},
-		{"Releases", fmt.Sprint(v.Releases)}, {"Eligible for cleanup (keep 1)", humanBytes(v.Reclaimable)},
+		{"Current release (logical)", humanBytes(v.Current)}, {"Historical releases (logical)", humanBytes(v.History)},
+		{"Releases", fmt.Sprint(v.Releases)}, {"Eligible for cleanup (logical, keep 1)", humanBytes(v.Reclaimable)},
 		{"Private media files", humanBytes(v.Media)}, {"Database file", humanBytes(v.Database)},
 		{"Estimated uncompressed data", humanBytes(v.BackupEstimate)},
 		{"Backup limits", humanBytes(v.BackupLimit) + " · " + fmt.Sprint(v.FileLimit) + " files"},

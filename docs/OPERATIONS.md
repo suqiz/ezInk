@@ -16,7 +16,6 @@ Public media comes from the current release. Public assets already cached by bro
 
 ## Upgrades
 
-See the [upgrade guide](V1_3_UPGRADE.md), [rollback guide](V1_3_ROLLBACK.md), and [backup guide](BACKUP.md). Arrange an authorized maintenance window for service and proxy changes.
 
 ## Health checks
 

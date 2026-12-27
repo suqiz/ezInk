@@ -1,8 +1,8 @@
 package web
 
 import (
+	"bytes"
 	"fmt"
-	"github.com/go-chi/chi/v5"
 	"mime"
 	"net/http"
 	"net/url"
@@ -11,9 +11,12 @@ import (
 	"strings"
 	"time"
 
+	"ezink/internal/media"
 	"ezink/internal/publish"
 	"ezink/internal/render"
 	"ezink/internal/store"
+	"github.com/go-chi/chi/v5"
+	"golang.org/x/net/html"
 )
 
 func validateSite(s store.Site) error {
@@ -49,11 +52,17 @@ func validateSite(s store.Site) error {
 	return nil
 }
 func (a *App) settingsGet(w http.ResponseWriter, r *http.Request) {
-	p := basePage(r, "Site settings")
+	p := basePage(r, "Site Settings")
 	s, e := a.Store.Site(false)
 	if e != nil {
 		fail(w, e)
 		return
+	}
+	switch r.URL.Query().Get("status") {
+	case "published":
+		p.Message = "Settings and category names published."
+	case "saved":
+		p.Message = "Settings draft saved."
 	}
 	p.Site = s
 	if p.Site.Language == "" {
@@ -67,12 +76,47 @@ func (a *App) settingsGet(w http.ResponseWriter, r *http.Request) {
 	a.show(w, "settings", p)
 }
 func (a *App) settingsPost(w http.ResponseWriter, r *http.Request) {
+	publishNow := r.URL.Path == "/admin/settings/publish"
+	// Older clients submit only a CSRF token to publish the saved draft.
+	if publishNow && len(r.PostForm) == 1 && r.PostForm.Has("csrf") {
+		a.publishSettings(w, r)
+		return
+	}
 	s := store.Site{Title: r.FormValue("title"), Subtitle: r.FormValue("subtitle"), Author: r.FormValue("author"), Timezone: r.FormValue("timezone"), License: r.FormValue("license"), Theme: r.FormValue("theme")}
 	s.Language = r.FormValue("language")
 	previous, err := a.Store.Site(false)
 	if err != nil {
 		fail(w, err)
 		return
+	}
+	s.Icon, s.Logo = previous.Icon, previous.Logo
+	for name, dest := range map[string]*[]byte{"logo": &s.Logo, "icon": &s.Icon} {
+		if r.FormValue("remove_"+name) == "1" {
+			*dest = nil
+		}
+		if r.MultipartForm == nil || len(r.MultipartForm.File[name]) == 0 {
+			continue
+		}
+		file, h, err := r.FormFile(name)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		data, err := media.BrandImage(h.Filename, file)
+		file.Close()
+		if err != nil {
+			fail(w, fmt.Errorf("invalid %s: %w", name, err))
+			return
+		}
+		*dest = data
+	}
+	s.HomePostsPerPage = previous.HomePostsPerPage
+	if r.PostForm.Has("home_posts_per_page") {
+		s.HomePostsPerPage, err = strconv.Atoi(r.PostForm.Get("home_posts_per_page"))
+		if err != nil || s.HomePostsPerPage < 1 || s.HomePostsPerPage > 1000 {
+			fail(w, fmt.Errorf("homepage posts per page must be a whole number from 1 to 1000"))
+			return
+		}
 	}
 	s.FeedLimit, s.FeedMode = previous.FeedLimit, previous.FeedMode
 	if r.Form.Has("feed_limit") {
@@ -105,9 +149,17 @@ func (a *App) settingsPost(w http.ResponseWriter, r *http.Request) {
 		fail(w, e)
 		return
 	}
-	http.Redirect(w, r, "/admin/settings", 303)
+	if publishNow {
+		a.publishSettings(w, r)
+		return
+	}
+	if r.FormValue("preview") == "1" {
+		http.Redirect(w, r, "/admin/theme-preview", 303)
+		return
+	}
+	http.Redirect(w, r, "/admin/settings?status=saved", 303)
 }
-func (a *App) sitePublish(w http.ResponseWriter, r *http.Request) {
+func (a *App) publishSettings(w http.ResponseWriter, r *http.Request) {
 	s, e := a.Store.Site(false)
 	if e == nil {
 		e = validateSite(s)
@@ -119,23 +171,75 @@ func (a *App) sitePublish(w http.ResponseWriter, r *http.Request) {
 		fail(w, e)
 		return
 	}
-	http.Redirect(w, r, "/admin/settings", 303)
+	http.Redirect(w, r, "/admin/settings?status=published", 303)
 }
 func (a *App) themePreview(w http.ResponseWriter, r *http.Request) {
-	items, e := a.Store.ListContent(store.Filter{Kind: "post", Limit: 1})
+	target := r.URL.Query().Get("path")
+	if target == "" {
+		target = "/"
+	}
+	b, e := a.Publisher.Preview(target, a.resolvePreviewImage)
 	if e != nil {
 		fail(w, e)
 		return
 	}
-	rev := store.Revision{Kind: "post", Title: "Your first entry", Body: "A short introduction can set the scene for a longer essay.\n\n## The first paragraph\n\nUse *emphasis* and **strong text** to guide the reader.\n\n> A quotation stands apart from the main text.\n\n## Further reading\n\nA closing thought and a [link to the home page](/).", Date: store.Now()}
-	if len(items) > 0 {
-		rev, e = a.Store.Revision(items[0].Revision)
-		if e != nil {
-			fail(w, e)
-			return
+	if target == "/feed" {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Write(b)
+		return
+	}
+	doc, e := html.Parse(bytes.NewReader(b))
+	if e != nil {
+		fail(w, e)
+		return
+	}
+	base, _ := url.Parse(a.Config.BaseURL)
+	base.Path = target
+	for n := range doc.Descendants() {
+		if n.Type != html.ElementNode || (n.Data != "a" && n.Data != "area") {
+			continue
+		}
+		for i, attr := range n.Attr {
+			if attr.Key != "href" || strings.HasPrefix(attr.Val, "#") {
+				continue
+			}
+			u, err := base.Parse(attr.Val)
+			if err != nil || !strings.EqualFold(u.Host, base.Host) || (u.Scheme != "http" && u.Scheme != "https") {
+				n.Attr = append(n.Attr[:i], n.Attr[i+1:]...)
+				n.Attr = append(n.Attr, html.Attribute{Key: "title", Val: "External links are disabled in preview"})
+				break
+			}
+			path := strings.TrimSuffix(u.Path, "/")
+			if path == "" {
+				path = "/"
+			}
+			dest := url.URL{Path: "/admin/theme-preview", RawQuery: "path=" + url.QueryEscape(path), Fragment: u.Fragment}
+			n.Attr[i].Val = dest.String()
 		}
 	}
-	a.previewRevision(w, rev, "Theme")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	html.Render(w, doc)
+}
+
+func (a *App) branding(w http.ResponseWriter, r *http.Request) {
+	s, err := a.Store.Site(r.URL.Query().Get("published") == "1")
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	var data []byte
+	switch chi.URLParam(r, "kind") {
+	case "logo":
+		data = s.Logo
+	case "icon":
+		data = s.Icon
+	}
+	if len(data) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Write(data)
 }
 func (a *App) themeAsset(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")

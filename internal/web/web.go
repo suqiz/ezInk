@@ -12,14 +12,17 @@ import (
 	"time"
 
 	"ezink/internal/assets"
+	"ezink/internal/backup"
 	"ezink/internal/config"
 	"ezink/internal/media"
+	"ezink/internal/monitor"
 	"ezink/internal/publish"
 	"ezink/internal/store"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
 type App struct {
+	Performance  monitor.History
 	Store        *store.Store
 	Publisher    *publish.Publisher
 	Config       config.Config
@@ -27,6 +30,7 @@ type App struct {
 	staticAssets map[string]programAsset
 	themeCSS     programAsset
 	writes       sync.Mutex
+	readers      sync.RWMutex
 	rateMu       sync.Mutex
 	attempts     map[string]rate
 }
@@ -82,8 +86,12 @@ func New(s *store.Store, p *publish.Publisher, c config.Config) (*App, error) {
 		return nil, e
 	}
 	files := map[string]programAsset{}
-	for _, name := range []string{"admin.css", "admin.js", "appearance.js", "editor.js", "recovery.js", "codemirror.js", "source-editor.js"} {
-		data, err := assets.Files.ReadFile("admin/" + name)
+	for _, name := range []string{"ink.svg", "admin.css", "admin.js", "performance.js", "appearance.js", "editor.js", "recovery.js", "codemirror.js", "source-editor.js"} {
+		file := "admin/" + name
+		if name == "ink.svg" {
+			file = "theme/default/ink.svg"
+		}
+		data, err := assets.Files.ReadFile(file)
 		if err != nil {
 			return nil, err
 		}
@@ -116,15 +124,7 @@ func (a *App) Handler() http.Handler {
 	r.Get("/healthz/ready", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Type", "application/json")
-		m, _, err := a.Publisher.Current()
-		if err == nil {
-			var active bool
-			err = a.Store.DB.QueryRow("SELECT EXISTS(SELECT 1 FROM releases WHERE id=? AND status='active')", m.ID).Scan(&active)
-			if err == nil && !active {
-				err = store.ErrConflict
-			}
-		}
-		if err != nil {
+		if _, ready := a.serviceStatus(); !ready {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			io.WriteString(w, `{"status":"unavailable"}`)
 			return
@@ -139,6 +139,10 @@ func (a *App) Handler() http.Handler {
 	r.Group(func(r chi.Router) {
 		r.Use(a.authenticated)
 		r.Get("/admin/", a.dashboard)
+		r.Get("/admin/performance", func(w http.ResponseWriter, r *http.Request) {
+			a.show(w, "performance", basePage(r, "Performance"))
+		})
+		r.Get("/admin/performance/data", a.performanceData)
 		r.Get("/admin/trash", a.trash)
 		r.Post("/admin/trash/{id}/restore", a.untrash)
 		r.Post("/admin/publish", a.batchPublish)
@@ -176,12 +180,16 @@ func (a *App) Handler() http.Handler {
 		r.Get("/admin/account", a.accountGet)
 		r.Post("/admin/account", a.accountPost)
 		r.Post("/admin/settings", a.settingsPost)
-		r.Post("/admin/settings/publish", a.sitePublish)
+		r.Post("/admin/settings/publish", a.settingsPost)
+		r.Get("/admin/branding/{kind}", a.branding)
 		r.Get("/admin/theme-preview", a.themePreview)
 		r.Get("/admin/theme-asset/{name}/*", a.themeAsset)
 		r.Get("/admin/releases", a.releasesGet)
 		r.Get("/admin/releases/compare", a.compareReleases)
 		r.Get("/admin/storage", a.storageGet)
+		r.Get("/admin/backup", a.backupGet)
+		r.Post("/admin/backup/export", a.exportSite)
+		r.Post("/admin/backup/import", a.importSite)
 		r.Post("/admin/releases/rollback", a.rollback)
 		r.Post("/admin/releases/protect", a.protect)
 		r.Post("/admin/releases/cleanup", a.cleanup)
@@ -220,11 +228,31 @@ func (a *App) Handler() http.Handler {
 			w.Header().Set("Cache-Control", "no-store")
 		}
 		if r.Method == "POST" {
-			r.Body = http.MaxBytesReader(w, r.Body, media.MaxBytes+(1<<20))
+			limit := int64(media.MaxBytes + (1 << 20))
+			if r.URL.Path == "/admin/settings" || r.URL.Path == "/admin/settings/publish" {
+				limit += media.MaxBytes
+			}
+
 			if !a.sameOrigin(r) {
 				http.Error(w, "Invalid origin", http.StatusForbidden)
 				return
 			}
+			if r.URL.Path == "/admin/backup/import" {
+				if !a.canUploadBackup(r) {
+					http.Error(w, "Authentication required", 401)
+					return
+				}
+				if !strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+					http.Error(w, "Select a backup archive.", http.StatusBadRequest)
+					return
+				}
+				limit = backup.MaxArchiveBytes + (256 << 20) // tar headers, manifest and multipart overhead
+				_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(30 * time.Minute))
+			}
+			if r.URL.Path == "/admin/backup/import" || r.URL.Path == "/admin/backup/export" {
+				_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(time.Hour))
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, limit)
 			var e error
 			if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
 				e = r.ParseMultipartForm(1 << 20)
@@ -238,6 +266,10 @@ func (a *App) Handler() http.Handler {
 			if r.MultipartForm != nil {
 				defer r.MultipartForm.RemoveAll()
 			}
+		}
+		if r.Method != http.MethodPost {
+			a.readers.RLock()
+			defer a.readers.RUnlock()
 		}
 		router.ServeHTTP(w, r)
 	})

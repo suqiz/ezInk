@@ -59,3 +59,64 @@ func TestMissingDatabaseIsNotCreated(t *testing.T) {
 		t.Fatal("created database")
 	}
 }
+
+func TestInterruptedRestore(t *testing.T) {
+	dir := t.TempDir()
+	pending := filepath.Join(dir, pendingRestore)
+	for _, name := range []string{"old/private", "old/themes", "new/themes"} {
+		if err := os.MkdirAll(filepath.Join(pending, name), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The database has been exchanged and the old themes moved aside,
+	// but the process stopped before installing the new themes.
+	if err := os.WriteFile(filepath.Join(pending, "old/private/ezink.db"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "private"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "private/ezink.db"), []byte("invalid"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if _, err = os.Stat(filepath.Join(dir, "themes")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(pending); !os.IsNotExist(err) {
+		t.Fatal("pending restore still exists")
+	}
+}
+
+func TestRestoreSwitchFailure(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"private", "restore-test/new/private", "releases"} {
+		if err := os.MkdirAll(filepath.Join(dir, name), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"config.toml", "private/ezink.db"} {
+		if err := os.WriteFile(filepath.Join(dir, name), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err = s.Initialize("old", "hash"); err != nil {
+		t.Fatal(err)
+	}
+	// Missing staged themes force a failure after the live DB was moved.
+	if err = s.InstallRestore(filepath.Join(dir, "restore-test")); err == nil {
+		t.Fatal("expected switch error")
+	}
+	if user, _, err := s.User(); err != nil || user != "old" {
+		t.Fatal(user, err)
+	}
+}

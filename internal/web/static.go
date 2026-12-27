@@ -79,6 +79,9 @@ func (a *App) asset(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	}
 	typ := "text/javascript; charset=utf-8"
+	if strings.HasSuffix(r.URL.Path, ".svg") {
+		typ = "image/svg+xml"
+	}
 	if strings.HasSuffix(r.URL.Path, ".css") {
 		typ = "text/css; charset=utf-8"
 	}

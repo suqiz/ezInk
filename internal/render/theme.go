@@ -156,7 +156,7 @@ type View struct {
 	Older, Newer                                            *Post
 	Years                                                   []Year
 	Total                                                   int
-	Language, Icon, Image, Type                             string
+	Language, Logo, Icon, Image, Type                       string
 	Home, Unpublished                                       bool
 	PreviewKind                                             string
 }
@@ -169,7 +169,7 @@ func (t *Theme) Execute(name string, v View) ([]byte, error) {
 	if v.Type == "" {
 		v.Type = "website"
 	}
-	if _, ok := t.Assets["ink.svg"]; ok {
+	if _, ok := t.Assets["ink.svg"]; ok && v.Icon == "" {
 		v.Icon = t.Prefix + "ink.svg"
 	}
 	var b bytes.Buffer

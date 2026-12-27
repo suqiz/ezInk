@@ -1,0 +1,23 @@
+# Backup and restore
+
+Stop the instance service first. Offline commands use the instance lock and report a busy instance if it is running. Use new output paths.
+
+```bash
+./ezink backup --instance .local/ezink --out .local/backup.tar.gz
+./ezink restore .local/backup.tar.gz --into .local/restored
+./ezink export markdown --instance .local/restored --out .local/markdown
+```
+
+Backups use a consistent SQLite snapshot and include configuration, private media, themes, releases, and a checksum manifest. Archives may contain password hashes, sessions, and drafts. They use mode 0600. Encrypt them and keep an independent copy. Original media may contain location metadata.
+
+Restore requires a new directory. It checks paths, file types, sizes, and SHA-256, and rejects symlinks and duplicate paths. It clears sessions, checks the current release against database state, and rebuilds to verify public output. Checksums do not establish provenance. Restore only trusted backups.
+
+Markdown exports include current content, revisions, media, and site metadata. Trash remains in the full backup. Protect exports as sensitive data.
+
+## Upgrades and retention
+
+The schema 4 migration saves a pre-migration database snapshot. Back up the entire instance with the old version before upgrading and retain the old program and instance. An older program cannot open an upgraded database.
+
+Newer versions can restore trusted older archives. Across render versions, restoration verifies historical public snapshots and rebuilds output with the new renderer. Within the same render version, file checksums are compared. See the [v1.2 upgrade guide](V1_2_UPGRADE.md) and [v1.3 upgrade guide](V1_3_UPGRADE.md).
+
+Release pruning permanently removes unprotected historical releases. Preview the operation and keep a full backup. The current release, most recent rollback release, and manually protected releases are retained.

@@ -88,7 +88,7 @@ window.draftRecovery = (form, restore, unavailable) => {
    ? 'The saved revision or time zone has changed. Compare both copies or save your work as a new draft.'
    : 'A local draft was found. ' + new Date(stored.edited).toLocaleString();
   const button = document.querySelector('#restore-draft');
-  if (conflict) button.textContent = 'Restore as a new draft';
+  if (conflict) button.textContent = 'Restore as a New Draft';
   button.onclick = () => {
    const copy = stored;
    if (conflict) draftID = crypto.randomUUID();

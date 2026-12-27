@@ -92,10 +92,10 @@
  const drafts=window.draftRecovery(form,restoreDraft,()=>{storageWarning.hidden=false;recovery(false)});
  const counts=document.querySelector('#word-count');
  function showCounts(){
-  const text=body.value;
-  const han=text.match(/\p{Script=Han}/gu)?.length||0;
-  const words=text.match(/[\p{Script=Latin}\d]+(?:['’][\p{Script=Latin}]+)*/gu)?.length||0;
-  counts.textContent=words+' words'+(han?' · '+han+' Chinese characters':'')+(lastSaved?' · '+lastSaved:'');
+  if(!editors?.readingStats){counts.textContent='';return}
+  const {words,han,minutes}=editors.readingStats(body.value);
+  counts.textContent=words+(words===1?' word':' words')+(han?' · '+han+(han===1?' Chinese character':' Chinese characters'):'')+' · ~'+minutes+' min read';
+  counts.title='Estimated reading time: 200 words or 400 Chinese characters per minute.';
  }
  function savedStatus(){
   if(!contentID)return 'New draft';
@@ -111,7 +111,14 @@
   if(local&&!saving&&status.textContent==='Unsaved changes')status.textContent=navigator.onLine?'Saved locally':'Offline · Saved locally';
   showCounts();
  }
+ const feedback=document.querySelector('#save-feedback');
+ let feedbackTimer;
+ function clearFeedback(){
+  clearTimeout(feedbackTimer);
+  feedback.textContent='';
+ }
  function changed(){
+  clearFeedback();
   if(loggedOut){status.textContent='Signed out. Download a copy before leaving.';return}
   dirty=true;
   version++;
@@ -290,7 +297,7 @@
   const active=document.activeElement;
   document.body.classList.toggle('focus-mode',enabled);
   focus.setAttribute('aria-pressed',String(enabled));
-  focus.textContent=enabled?'Exit focus':'Focus';
+  focus.textContent=enabled?'Exit Focus':'Focus';
   if(enabled)closeSettings();
   else if(!compact.matches&&tools.classList.contains('collapsed'))formatToggle.click();
   fitTitle();
@@ -299,6 +306,7 @@
  }
  focus.onclick=()=>focusMode(!document.body.classList.contains('focus-mode'));
  document.querySelector('#site-preview').onclick=()=>{
+  document.querySelector('.edit-more').open=false;
   if(composing||pending){status.textContent='Finish editing or uploading before previewing.';return}
   adapter?.flush?.();
   if(!visualSafe||!form.reportValidity())return;
@@ -430,7 +438,7 @@
      const url='/archives/'+data.public_id;
      link.replaceChildren(document.createTextNode('Permanent link'),document.createElement('br'));
      const a=document.createElement('a');a.href=url;a.textContent=url;
-     const b=document.createElement('button');b.type='button';b.dataset.copyUrl=url;b.textContent='Copy link';
+     const b=document.createElement('button');b.type='button';b.dataset.copyUrl=url;b.textContent='Copy Link';
      link.append(a,' ',b);
     }
     if(wasNew){
@@ -439,17 +447,18 @@
      actions.className='secondary-actions';
      const link=document.createElement('a');
      link.href=form.action+'/history';
-     link.textContent='Revision history';
+     link.textContent='Revision History';
      const preview=document.createElement('a');
      preview.href='/admin/preview?id='+contentID;
-     preview.textContent='Preview saved draft';
+     preview.textContent='Preview Saved Draft';
+     preview.title='Preview the last saved revision in the published theme';
      const trash=document.createElement('form');
      trash.method='post';trash.action=form.action+'/trash';
      trash.dataset.confirm='Move this content to trash?';
      const token=document.createElement('input');
      token.type='hidden';token.name='csrf';token.value=csrf;
      const remove=document.createElement('button');
-     remove.className='danger';remove.textContent='Move to trash';
+     remove.className='danger';remove.textContent='Move to Trash';
      trash.append(token,remove);
      actions.append(link,preview,trash);
      form.after(actions);
@@ -478,10 +487,10 @@
  }
  function recovery(checkpoint=true){
   if(checkpoint)remember();let b=document.querySelector('#recover-download');if(b)return;
-  b=document.createElement('button');b.type='button';b.id='recover-download';b.textContent='Download local copy';
+  b=document.createElement('button');b.type='button';b.id='recover-download';b.textContent='Download Local Copy';
   const area=document.createElement('div');area.className='recovery-actions';document.querySelector('.edit-bar').after(area);
   const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.onclick=()=>save(true);
-  const compareButton=document.createElement('button');compareButton.type='button';compareButton.textContent='Compare changes';compareButton.onclick=async()=>{
+  const compareButton=document.createElement('button');compareButton.type='button';compareButton.textContent='Compare Changes';compareButton.onclick=async()=>{
    if(!contentID){status.textContent='No server draft has been confirmed yet.';return}
    try{
     const response=await fetch('/admin/content/'+contentID);
@@ -494,7 +503,7 @@
     document.querySelector('#draft-comparison').showModal();
    }catch{status.textContent='Could not load the server copy. Sign in again if needed.'}
   };
-  const login=document.createElement('a');login.href='/admin/login';login.target='_blank';login.rel='noopener';login.textContent='Sign in again';
+  const login=document.createElement('a');login.href='/admin/login';login.target='_blank';login.rel='noopener';login.textContent='Sign In Again';
   area.append(retry,b,compareButton,login);b.addEventListener('click',()=>{
    adapter?.flush?.();
    const copy=drafts.data();
@@ -507,7 +516,15 @@
  window.addEventListener('online',()=>{if(dirty&&!loggedOut&&!composing){clearTimeout(timer);timer=setTimeout(()=>save(false),500)}});
  // Creation updates the form and address in place. Keep the editor, selection
  // and undo history alive even when Save draft overlaps the first autosave.
- form.addEventListener('submit',e=>{e.preventDefault();save(true)});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  clearFeedback();
+  const unchanged=contentID&&!dirty&&!saving;
+  const ok=await save(true);
+  if(!ok||dirty||pending||composing||loggedOut||publishing)return;
+  feedback.textContent=unchanged?'No changes to save':'Draft saved';
+  feedbackTimer=setTimeout(clearFeedback,3000);
+ });
  const review=document.querySelector('#publish-check');
  function reviewPublication(){
   const details=document.querySelector('#publish-details');
@@ -520,10 +537,16 @@
    const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;details.append(dt,dd);
   }
   const notes=document.querySelector('#publish-notes');
-  const messages=['Future dates are published immediately.'];
+  const messages=[];
+  // Compare wall-clock values in the site's timezone, not the browser's.
+  try{
+   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:form.elements.zone.value,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+   const now=parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute+':'+parts.second;
+   if(form.elements.date.value&&form.elements.date.value>now)messages.push('This future-dated content will be published immediately.');
+  }catch{} // Server-side confirmation remains authoritative if timezone formatting fails.
   if(/!\[\]\(/.test(body.value))messages.push('An image has no alternative text.');
   if(form.dataset.sitePending==='true')messages.push('Unpublished site settings will remain private.');
-  notes.textContent=messages.join(' ');notes.hidden=false;
+  notes.textContent=messages.join(' ');notes.hidden=!messages.length;
   const confirmButton=document.querySelector('#confirm-publish');
   confirmButton.textContent=publishedRevision?'Update':'Publish';
   return new Promise(resolve=>{
@@ -596,7 +619,9 @@
   if(composing||e.isComposing)return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();form.requestSubmit()}
   if(e.key==='Escape'&&!document.querySelector('dialog[open]')){
-   if(settings.classList.contains('drawer-open'))closeSettings();
+   const menu=document.querySelector('.edit-more');
+   if(menu.open){menu.open=false;menu.querySelector('summary').focus()}
+   else if(settings.classList.contains('drawer-open'))closeSettings();
    else if(previewOpen)closePreview();
    else if(document.body.classList.contains('focus-mode'))focusMode(false);
   }
@@ -609,7 +634,7 @@
  });
  function showDialog(html){dialogContent.innerHTML=html;if(!dialog.open)dialog.showModal()}
  function openLink(){
-  activeDialog='link';showDialog('<h2>Edit link</h2><label>URL<input id="link-url" placeholder="https://"></label><p id="dialog-error" role="alert"></p><div class="page-actions"><button type="button" id="link-apply" class="primary">Apply</button><button type="button" id="link-remove">Remove link</button></div>');
+  activeDialog='link';showDialog('<h2>Edit Link</h2><label>URL<input id="link-url" placeholder="https://"></label><p id="dialog-error" role="alert"></p><div class="page-actions"><button type="button" id="link-apply" class="primary">Apply</button><button type="button" id="link-remove">Remove Link</button></div>');
   const input=document.querySelector('#link-url');input.value=adapter.link();input.focus();
   document.querySelector('#link-apply').onclick=()=>{
    const value=input.value.trim();
@@ -622,13 +647,13 @@
   activeDialog='image';
   const range=adapter?.image?.()||null;
   imageRange=range;
-  showDialog('<h2>'+(range?'Edit image':'Insert image')+'</h2><label>Alternative text<input id="image-alt" placeholder="Describe the image"></label><div class="page-actions"><button type="button" id="choose-file" class="primary">Upload file</button></div><h3>Media library</h3><label>Scope<select id="image-scope"><option value="all">All images</option><option value="this">This '+(form.elements.kind.value==='page'?'page':'post')+'</option><option value="recent">Recent uploads (last 30 days)</option></select></label><label>Collection<select id="image-collection"><option value="">All collections</option><option value="uncategorized">Uncategorized</option></select></label><form id="image-search" class="filters"><input type="search" name="q" aria-label="Search images" placeholder="Search images or post titles"><button>Search</button></form><div class="dialog-grid" id="library">Loading…</div><div id="library-pages" class="page-actions"></div><div id="image-options"></div>');
+  showDialog('<h2>'+(range?'Edit Image':'Insert Image')+'</h2><label>Alternative text<input id="image-alt" placeholder="Describe the image"></label><div class="page-actions"><button type="button" id="choose-file" class="primary">Upload File</button></div><h3>Media Library</h3><label>Scope<select id="image-scope"><option value="all">All images</option><option value="this">This '+(form.elements.kind.value==='page'?'page':'post')+'</option><option value="recent">Recent uploads (last 30 days)</option></select></label><label>Collection<select id="image-collection"><option value="">All collections</option><option value="uncategorized">Uncategorized</option></select></label><form id="image-search" class="filters"><input type="search" name="q" aria-label="Search images" placeholder="Search images or post titles"><button>Search</button></form><div class="dialog-grid" id="library">Loading…</div><div id="library-pages" class="page-actions"></div><div id="image-options"></div>');
   if(range){
    document.querySelector('#image-alt').value=range.alt||'';
    const opts=document.querySelector('#image-options');
-   const apply=document.createElement('button');apply.type='button';apply.textContent='Save alt text';
+   const apply=document.createElement('button');apply.type='button';apply.textContent='Save Alt Text';
    apply.onclick=()=>{adapter.replaceImage(range.src,document.querySelector('#image-alt').value,range);dialog.close()};
-   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove image';
+   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove Image';
    remove.onclick=()=>{adapter.replaceImage(null,'',range);dialog.close()};opts.append(apply,remove);
   }
   document.querySelector('#choose-file').onclick=()=>fileInput.click();

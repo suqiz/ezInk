@@ -22,10 +22,12 @@ import (
 )
 
 type Publisher struct {
-	snapshot     snapshotCache
-	Store        *store.Store
-	Dir, BaseURL string
-	failpoint    func(string) error
+	snapshot        snapshotCache
+	markdown        markdownCache
+	previewMarkdown markdownCache
+	Store           *store.Store
+	Dir, BaseURL    string
+	failpoint       func(string) error
 }
 type Manifest struct {
 	RenderVersion int               `json:"render_version,omitempty"`
@@ -35,11 +37,12 @@ type Manifest struct {
 	Categories    map[int64]string  `json:"categories"`
 	Routes        map[string]string `json:"routes"`
 	Files         map[string]string `json:"files"`
+	PageInputs    map[string]string `json:"page_inputs,omitempty"`
 }
 type Change struct {
-	ContentID, Revision int64
-	Revisions           map[int64]int64
-	Withdraw, Site      bool
+	ContentID, Revision  int64
+	Revisions            map[int64]int64
+	Withdraw, Site, Full bool
 }
 
 var idPattern = regexp.MustCompile("^[a-f0-9]{32}$")
@@ -136,7 +139,13 @@ func (p *Publisher) Build(change Change) (*Manifest, error) {
 		return nil, e
 	}
 	defer os.RemoveAll(stage)
-	m := &Manifest{RenderVersion: buildinfo.Render, ID: id, Pointers: ptr, Site: site, Categories: names, Routes: map[string]string{}, Files: map[string]string{}}
+	m := &Manifest{RenderVersion: buildinfo.Render, ID: id, Pointers: ptr, Site: site, Categories: names, Routes: map[string]string{}, Files: map[string]string{}, PageInputs: map[string]string{}}
+	// A previous release is only an optional source of copy-on-write blocks.
+	// A missing or invalid release must never prevent a fresh full build.
+	previous, previousRoot, previousErr := p.Current()
+	if previousErr != nil {
+		previous, previousRoot = nil, ""
+	}
 	write := func(file string, data []byte) error {
 		if p.failpoint != nil {
 			if err := p.failpoint("write"); err != nil {
@@ -153,10 +162,13 @@ func (p *Publisher) Build(change Change) (*Manifest, error) {
 		if e := os.MkdirAll(filepath.Dir(dest), 0755); e != nil {
 			return e
 		}
-		if e := writeDurable(dest, data, 0644); e != nil {
-			return e
+		digest := sum(data)
+		if previous == nil || previous.Files[file] != digest || !cloneSnapshotFile(previousRoot, file, dest, digest) {
+			if e := writeDurable(dest, data, 0644); e != nil {
+				return e
+			}
 		}
-		m.Files[file] = sum(data)
+		m.Files[file] = digest
 		return nil
 	}
 	route := func(url, file string, data []byte) error {
@@ -175,221 +187,65 @@ func (p *Publisher) Build(change Change) (*Manifest, error) {
 			return nil, e
 		}
 	}
-	var posts []render.Post
-	pages := map[string]render.Post{}
-	categories := map[string][]render.Post{}
-	var revs []store.Revision
-	for _, rid := range ptr {
-		r, e := p.Store.Revision(rid)
-		if e != nil {
-			return nil, e
-		}
-		revs = append(revs, r)
-	}
-	sort.Slice(revs, func(i, j int) bool {
-		if revs[i].Date == revs[j].Date {
-			return revs[i].PublicID > revs[j].PublicID
-		}
-		return revs[i].Date > revs[j].Date
-	})
 	mediaCache := map[string]render.Image{}
-	for _, r := range revs {
-		html, e := render.MarkdownResponsive(r.Body, func(id string) (render.Image, error) {
-			if im, ok := mediaCache[id]; ok {
-				return im, nil
+	resolve := func(id string) (render.Image, error) {
+		if im, ok := mediaCache[id]; ok {
+			return im, nil
+		}
+		item, e := p.Store.Media(id)
+		if e != nil {
+			return render.Image{}, e
+		}
+		vs, e := media.Ensure(p.Store, item)
+		if e != nil {
+			return render.Image{}, e
+		}
+		var im render.Image
+		var candidates []string
+		for _, v := range vs {
+			if v.Role != "body" {
+				continue
 			}
-			item, e := p.Store.Media(id)
+			data, e := os.ReadFile(filepath.Join(p.Dir, "private", "media", v.Storage))
 			if e != nil {
-				return render.Image{}, e
+				return im, e
 			}
-			vs, e := media.Ensure(p.Store, item)
-			if e != nil {
-				return render.Image{}, e
+			if sum(data) != v.Digest {
+				return im, fmt.Errorf("media variant digest mismatch")
 			}
-			var im render.Image
-			var candidates []string
-			for _, v := range vs {
-				if v.Role != "body" {
-					continue
-				}
-				data, e := os.ReadFile(filepath.Join(p.Dir, "private", "media", v.Storage))
-				if e != nil {
+			f := "media/" + media.VariantName(v)
+			if _, ok := m.Files[f]; !ok {
+				if e = route("/"+f, f, data); e != nil {
 					return im, e
 				}
-				if sum(data) != v.Digest {
-					return im, fmt.Errorf("media variant digest mismatch")
-				}
-				f := "media/" + media.VariantName(v)
-				if _, ok := m.Files[f]; !ok {
-					if e = route("/"+f, f, data); e != nil {
-						return im, e
-					}
-				}
-				candidates = append(candidates, fmt.Sprintf("/%s %dw", f, v.Width))
-				im.URL = "/" + f
-				im.Width = v.Width
-				im.Height = v.Height
 			}
-			if len(candidates) == 0 {
-				return im, fmt.Errorf("missing body image")
-			}
-			im.SrcSet = strings.Join(candidates, ", ")
-			im.Sizes = render.ImageSizes(im.Width)
-			mediaCache[id] = im
-			return im, nil
-		})
-		if e != nil {
-			return nil, fmt.Errorf("content %d: %w", r.PublicID, e)
+			candidates = append(candidates, fmt.Sprintf("/%s %dw", f, v.Width))
+			im.URL = "/" + f
+			im.Width = v.Width
+			im.Height = v.Height
 		}
-		for i, c := range r.Categories {
-			if names[c.ID] == "" {
-				names[c.ID] = c.Name
-			}
-			r.Categories[i].Name = names[c.ID]
+		if len(candidates) == 0 {
+			return im, fmt.Errorf("missing body image")
 		}
-		post := render.MakePost(site, r, html)
-		if r.Kind == "page" {
-			if _, ok := pages[post.URL]; ok {
-				return nil, fmt.Errorf("duplicate page %s", post.URL)
-			}
-			pages[post.URL] = post
-		} else {
-			posts = append(posts, post)
-			for _, c := range post.Categories {
-				categories[c.Slug] = append(categories[c.Slug], post)
-			}
-		}
+		im.SrcSet = strings.Join(candidates, ", ")
+		im.Sizes = render.ImageSizes(im.Width)
+		mediaCache[id] = im
+		return im, nil
 	}
-	base := func(title, desc, route string) render.View {
-		return render.View{Site: render.PublicSite(site), Title: title, Description: desc, Canonical: p.BaseURL + route, Preview: strings.HasPrefix(p.BaseURL, "http://")}
+
+	emit := func(path, file string, data []byte) error {
+		if path == "" {
+			return write(file, data)
+		}
+		return route(path, file, data)
 	}
-	single := func(post render.Post, older, newer *render.Post) error {
-		v := base(post.Title, post.Excerpt, post.URL)
-		v.Post = post
-		v.Language = post.Language
-		v.Older = older
-		v.Newer = newer
-		if post.Kind == "post" {
-			v.Type = "article"
-		}
-		if post.Image != "" {
-			v.Image = p.BaseURL + post.Image
-		}
-		b, e := theme.Execute("single", v)
-		if e != nil {
-			return e
-		}
-		return route(post.URL, strings.TrimPrefix(post.URL, "/")+".html", b)
+	renderer := pageRenderer{manifest: m, previous: previous, previousRoot: previousRoot, theme: theme, full: change.Full}
+	var cache *markdownCache
+	if !change.Full {
+		cache = &p.markdown
 	}
-	for i, post := range posts {
-		var older, newer *render.Post
-		if i > 0 {
-			newer = &posts[i-1]
-		}
-		if i+1 < len(posts) {
-			older = &posts[i+1]
-		}
-		if e = single(post, older, newer); e != nil {
-			return nil, e
-		}
-	}
-	for _, post := range pages {
-		if e = single(post, nil, nil); e != nil {
-			return nil, e
-		}
-	}
-	archive := base("Archive", "All posts from "+site.Title, "/archives")
-	archive.Heading = "Archive"
-	archive.Posts = posts
-	archive.Total = len(posts)
-	archive.Years = render.GroupYears(posts)
-	archive.ExcerptOnly = true
-	templateName := "archive"
-	if theme.Templates.Lookup(templateName) == nil {
-		templateName = "list"
-	}
-	b, e := theme.Execute(templateName, archive)
-	if e != nil {
+	if e = p.renderPages(m, theme, "", resolve, emit, renderer.execute, cache); e != nil {
 		return nil, e
-	}
-	if e = route("/archives", "archives.html", b); e != nil {
-		return nil, e
-	}
-	list := func(prefix, heading string, items []render.Post) error {
-		count := (len(items) + 9) / 10
-		if count == 0 {
-			count = 1
-		}
-		for i := 0; i < count; i++ {
-			urlpath := prefix
-			if urlpath == "" {
-				urlpath = "/"
-			}
-			if i > 0 {
-				urlpath = strings.TrimSuffix(prefix, "/") + fmt.Sprintf("/page/%d", i+1)
-			}
-			v := base(site.Title, site.Subtitle, urlpath)
-			v.Heading = heading
-			v.Total = len(items)
-			v.Home = prefix == "" && i == 0
-			v.ExcerptOnly = true
-			if heading != "" {
-				v.Title = heading
-				v.Description = heading + " · " + site.Title
-			}
-			if i > 0 {
-				v.Title += fmt.Sprintf(" · Page %d", i+1)
-			}
-			if v.Description == "" {
-				v.Description = site.Title
-			}
-			start := i * 10
-			end := start + 10
-			if end > len(items) {
-				end = len(items)
-			}
-			v.Posts = items[start:end]
-			if i > 0 {
-				v.Prev = prefix
-				if v.Prev == "" {
-					v.Prev = "/"
-				}
-				if i > 1 {
-					v.Prev = strings.TrimSuffix(prefix, "/") + fmt.Sprintf("/page/%d", i)
-				}
-			}
-			if i+1 < count {
-				v.Next = strings.TrimSuffix(prefix, "/") + fmt.Sprintf("/page/%d", i+2)
-			}
-			b, e := theme.Execute("list", v)
-			if e != nil {
-				return e
-			}
-			file := strings.TrimPrefix(urlpath, "/") + ".html"
-			if urlpath == "/" {
-				file = "index.html"
-			}
-			if e = route(urlpath, file, b); e != nil {
-				return e
-			}
-		}
-		return nil
-	}
-	if e = list("", "", posts); e != nil {
-		return nil, e
-	}
-	for slug, items := range categories {
-		heading := slug
-		if len(items) > 0 {
-			for _, c := range items[0].Categories {
-				if c.Slug == slug {
-					heading = c.Name
-				}
-			}
-		}
-		if e = list("/archives/category/"+slug, heading, items); e != nil {
-			return nil, e
-		}
 	}
 	robots := "User-agent: *\nDisallow: /admin/\nSitemap: " + p.BaseURL + "/sitemap.xml\n"
 	if strings.HasPrefix(p.BaseURL, "http://") {
@@ -398,19 +254,7 @@ func (p *Publisher) Build(change Change) (*Manifest, error) {
 	if e = route("/robots.txt", "robots.txt", []byte(robots)); e != nil {
 		return nil, e
 	}
-	if e = writeFeeds(p.BaseURL, site, posts, route); e != nil {
-		return nil, e
-	}
 	if e = writeSitemap(p.BaseURL, m.Routes, route); e != nil {
-		return nil, e
-	}
-	v := base("Page not found", "", "")
-	v.Canonical = ""
-	b, e = theme.Execute("notfound", v)
-	if e != nil {
-		return nil, e
-	}
-	if e = write("404.html", b); e != nil {
 		return nil, e
 	}
 	if e = validateLinks(pub, m, p.BaseURL); e != nil {
@@ -735,4 +579,262 @@ func syncTreeDirs(root string) error {
 		}
 	}
 	return nil
+}
+
+// A nonempty target renders a single private page using the same ordering,
+// pagination and theme as a release. No release files are created.
+func (p *Publisher) renderPages(m *Manifest, theme *render.Theme, target string, resolve func(string) (render.Image, error), route func(string, string, []byte) error, execute func(string, string, render.View) ([]byte, error), cache *markdownCache) error {
+	site, names := m.Site, m.Categories
+	var e error
+	kind := ""
+	if target != "" {
+		kind = "Theme"
+	}
+	asset := func(name string, data []byte) (string, error) {
+		if len(data) == 0 {
+			return "", nil
+		}
+		if target != "" {
+			return "/admin/branding/" + name, nil
+		}
+		file := "assets/" + sum(data) + "/" + name + ".png"
+		return "/" + file, route("/"+file, file, data)
+	}
+	logo, e := asset("logo", site.Logo)
+	if e != nil {
+		return e
+	}
+	icon, e := asset("icon", site.Icon)
+	if e != nil {
+		return e
+	}
+	var posts []render.Post
+	pages := map[string]render.Post{}
+	categories := map[string][]render.Post{}
+	revs, e := p.Store.RevisionsForPublish(m.Pointers)
+	if e != nil {
+		return e
+	}
+	sort.Slice(revs, func(i, j int) bool {
+		if revs[i].Date == revs[j].Date {
+			return revs[i].PublicID > revs[j].PublicID
+		}
+		return revs[i].Date > revs[j].Date
+	})
+	for _, r := range revs {
+		var body string
+		if cache != nil {
+			body, e = cache.render(r.Body, resolve)
+		} else {
+			body, e = render.MarkdownResponsive(r.Body, resolve)
+		}
+		if e != nil {
+			return fmt.Errorf("content %d: %w", r.PublicID, e)
+		}
+		for i, c := range r.Categories {
+			if names[c.ID] == "" {
+				names[c.ID] = c.Name
+			}
+			r.Categories[i].Name = names[c.ID]
+		}
+		post := render.MakePost(site, r, body)
+		if r.Kind == "page" {
+			if _, ok := pages[post.URL]; ok {
+				return fmt.Errorf("duplicate page %s", post.URL)
+			}
+			pages[post.URL] = post
+		} else {
+			posts = append(posts, post)
+			for _, c := range post.Categories {
+				categories[c.Slug] = append(categories[c.Slug], post)
+			}
+		}
+	}
+	base := func(title, desc, route string) render.View {
+		return render.View{Logo: logo, Icon: icon, PreviewKind: kind, Site: render.PublicSite(site), Title: title, Description: desc, Canonical: p.BaseURL + route, Preview: kind != "" || strings.HasPrefix(p.BaseURL, "http://")}
+	}
+	single := func(post render.Post, older, newer *render.Post) error {
+		v := base(post.Title, post.Excerpt, post.URL)
+		v.Post = post
+		v.Language = post.Language
+		v.Older = older
+		v.Newer = newer
+		if post.Kind == "post" {
+			v.Type = "article"
+		}
+		if post.Image != "" {
+			v.Image = p.BaseURL + post.Image
+		}
+		if target != "" && target != post.URL {
+			return nil
+		}
+		file := strings.TrimPrefix(post.URL, "/") + ".html"
+		b, e := execute("single", file, v)
+		if e != nil {
+			return e
+		}
+		return route(post.URL, file, b)
+	}
+	for i, post := range posts {
+		var older, newer *render.Post
+		if i > 0 {
+			newer = &posts[i-1]
+		}
+		if i+1 < len(posts) {
+			older = &posts[i+1]
+		}
+		if e = single(post, older, newer); e != nil {
+			return e
+		}
+	}
+	for _, post := range pages {
+		if e = single(post, nil, nil); e != nil {
+			return e
+		}
+	}
+	archive := base("Archive", "All posts from "+site.Title, "/archives")
+	archive.Heading = "Archive"
+	archive.Posts = posts
+	archive.Total = len(posts)
+	archive.Years = render.GroupYears(posts)
+	archive.ExcerptOnly = true
+	templateName := "archive"
+	if theme.Templates.Lookup(templateName) == nil {
+		templateName = "list"
+	}
+	if target == "" || target == "/archives" {
+		b, e := execute(templateName, "archives.html", archive)
+		if e != nil {
+			return e
+		}
+		if e = route("/archives", "archives.html", b); e != nil {
+			return e
+		}
+	}
+	list := func(prefix, heading string, items []render.Post) error {
+		pageSize := 10 // Category archives retain their own pagination.
+		if prefix == "" {
+			pageSize = site.HomePageSize()
+		}
+		count := (len(items) + pageSize - 1) / pageSize
+		if count == 0 {
+			count = 1
+		}
+		for i := 0; i < count; i++ {
+			urlpath := prefix
+			if urlpath == "" {
+				urlpath = "/"
+			}
+			if i > 0 {
+				urlpath = strings.TrimSuffix(prefix, "/") + fmt.Sprintf("/page/%d", i+1)
+			}
+			if target != "" && target != urlpath {
+				continue
+			}
+			v := base(site.Title, site.Subtitle, urlpath)
+			v.Heading = heading
+			v.Total = len(items)
+			v.Home = prefix == "" && i == 0
+			v.ExcerptOnly = true
+			if heading != "" {
+				v.Title = heading
+				v.Description = heading + " · " + site.Title
+			}
+			if i > 0 {
+				v.Title += fmt.Sprintf(" · Page %d", i+1)
+			}
+			if v.Description == "" {
+				v.Description = site.Title
+			}
+			start := i * pageSize
+			end := start + pageSize
+			if end > len(items) {
+				end = len(items)
+			}
+			v.Posts = items[start:end]
+			if i > 0 {
+				v.Prev = prefix
+				if v.Prev == "" {
+					v.Prev = "/"
+				}
+				if i > 1 {
+					v.Prev = strings.TrimSuffix(prefix, "/") + fmt.Sprintf("/page/%d", i)
+				}
+			}
+			if i+1 < count {
+				v.Next = strings.TrimSuffix(prefix, "/") + fmt.Sprintf("/page/%d", i+2)
+			}
+			file := strings.TrimPrefix(urlpath, "/") + ".html"
+			if urlpath == "/" {
+				file = "index.html"
+			}
+			b, e := execute("list", file, v)
+			if e != nil {
+				return e
+			}
+			if e = route(urlpath, file, b); e != nil {
+				return e
+			}
+		}
+		return nil
+	}
+	if e = list("", "", posts); e != nil {
+		return e
+	}
+	for slug, items := range categories {
+		heading := slug
+		if len(items) > 0 {
+			for _, c := range items[0].Categories {
+				if c.Slug == slug {
+					heading = c.Name
+				}
+			}
+		}
+		if e = list("/archives/category/"+slug, heading, items); e != nil {
+			return e
+		}
+	}
+
+	if target == "" || target == "/feed" {
+		if e = writeFeeds(p.BaseURL, site, posts, route); e != nil {
+			return e
+		}
+	}
+	v := base("Page not found", "", "")
+	v.Canonical = ""
+	b, e := execute("notfound", "404.html", v)
+	if e != nil {
+		return e
+	}
+	if e = route("", "404.html", b); e != nil {
+		return e
+	}
+
+	return nil
+}
+
+func (p *Publisher) Preview(target string, resolve func(string) (render.Image, error)) ([]byte, error) {
+	site, err := p.Store.Site(false)
+	if err != nil {
+		return nil, err
+	}
+	ptr, err := p.Store.Published()
+	if err != nil {
+		return nil, err
+	}
+	theme, err := render.LoadTheme(p.Dir, site.Theme)
+	if err != nil {
+		return nil, err
+	}
+	theme.CSS = strings.Replace(theme.CSS, theme.Prefix, "/admin/theme-asset/"+site.Theme+"/", 1)
+	theme.Prefix = "/admin/theme-asset/" + site.Theme + "/"
+	m := &Manifest{Site: site, Pointers: ptr, Categories: map[int64]string{}}
+	var out []byte
+	err = p.renderPages(m, theme, target, resolve, func(path, file string, data []byte) error {
+		if path == target || out == nil {
+			out = data
+		}
+		return nil
+	}, func(name, file string, v render.View) ([]byte, error) { return theme.Execute(name, v) }, &p.previewMarkdown)
+	return out, err
 }

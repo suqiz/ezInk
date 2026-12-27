@@ -89,12 +89,28 @@ func Create(s *store.Store, p *publish.Publisher, out, version string) error {
 		return e
 	}
 	defer os.RemoveAll(temp)
-	snapshot := filepath.Join(temp, "snapshot.db")
+	if e = os.Mkdir(filepath.Join(temp, "private"), 0700); e != nil {
+		return e
+	}
+	snapshot := filepath.Join(temp, "private", "ezink.db")
 	if _, e = s.DB.Exec("VACUUM INTO ?", snapshot); e != nil {
 		return fmt.Errorf("database snapshot: %w", e)
 	}
 	if e = os.Chmod(snapshot, 0600); e != nil {
 		return e
+	}
+	// Never distribute live session credentials with an instance snapshot.
+	copyDB, e := store.Open(temp)
+	if e != nil {
+		return e
+	}
+	_, e = copyDB.DB.Exec("PRAGMA secure_delete=ON; DELETE FROM sessions")
+	closeErr := copyDB.Close()
+	if e != nil {
+		return e
+	}
+	if closeErr != nil {
+		return closeErr
 	}
 	files := map[string]string{"config.toml": filepath.Join(s.Dir, "config.toml"), "private/ezink.db": snapshot}
 	for _, dir := range []string{"private/media", "themes", "releases"} {
@@ -253,6 +269,11 @@ func Restore(archive, into string) error {
 		return e
 	}
 	defer f.Close()
+	return RestoreReader(f, into)
+}
+
+// RestoreReader validates an uploaded archive using the same checks as the CLI.
+func RestoreReader(f io.Reader, into string) error {
 	gz, e := gzip.NewReader(f)
 	if e != nil {
 		return e
@@ -382,7 +403,9 @@ func Restore(archive, into string) error {
 	if e = p.Recover(); e != nil {
 		return e
 	}
-	rebuilt, e := p.Build(publish.Change{})
+	// Reconstruct from source rather than trusting derived page-cache entries
+	// contained in the archive we are validating.
+	rebuilt, e := p.Build(publish.Change{Full: true})
 	if e != nil {
 		return fmt.Errorf("restored build: %w", e)
 	}

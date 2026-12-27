@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.6.0
+
+- Refine public reading and make homepage article typography consistent. Clarify editor previews, publication feedback and writing statistics.
+- Batch publication reads and reuse eligible Markdown and unchanged rendered pages. Keep an independent full-render path for restore verification.
+- Reuse unchanged release file blocks with Linux copy-on-write clones when supported, with durable writes as a fallback. Release size estimates are logical sizes.
+- Keep database schema 7 and update public render version to 8. Back up and rehearse before upgrading; see the v1.6 guides.
+
+## 1.5.1
+
+- Configure homepage pagination independently of RSS and category archives. Existing sites default to ten posts per page.
+
+## 1.5.0
+
+- Browse published pages with draft settings in a private theme preview.
+- Upload an optional title logo and browser icon. Refresh the ezInk mark.
+- Save and publish settings in one action and clarify the RSS limit.
+- Rebuild public pages to use render version 7. The database schema remains 7.
+
 ## 1.4.0
 
 - Added media title search, combined filters, multiple collections, and editor access to images in the current content and recent uploads.

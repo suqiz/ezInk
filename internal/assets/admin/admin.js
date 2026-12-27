@@ -5,9 +5,9 @@
   const box=document.createElement('div');box.className='duplicate-choice';
   const img=document.createElement('img');img.className='duplicate-thumb';img.src='/admin/media/'+media.id+'/thumbnail';img.alt='';
   const text=document.createElement('p');text.textContent='An identical original exists. '+media.name+' · '+media.width+' × '+media.height;
-  const details=document.createElement('a');details.href='/admin/media/'+media.id+'/details';details.textContent='View details';details.target='_blank';details.rel='noopener';
+  const details=document.createElement('a');details.href='/admin/media/'+media.id+'/details';details.textContent='View Details';details.target='_blank';details.rel='noopener';
   box.append(text,img,details);
-  for(const [value,label] of [['existing','Use existing'],['copy','Upload a copy'],['cancel','Cancel']]){
+  for(const [value,label] of [['existing','Use Existing'],['copy','Upload a Copy'],['cancel','Cancel']]){
    const button=document.createElement('button');button.type='button';button.textContent=label;
    button.onclick=()=>{for(const b of box.querySelectorAll('button'))b.disabled=true;choose(value)};
    box.append(button);
@@ -15,6 +15,18 @@
   container.replaceChildren(box);
  };
  const selectionToggle=document.querySelector('[data-selection-toggle]');
+ const contentBatch=document.querySelector('[data-content-batch]');
+ if(contentBatch){
+  const checks=[...contentBatch.querySelectorAll('input[name=revision]')];
+  const actions=contentBatch.querySelector('[data-content-batch-actions]');
+  if(actions){
+   const update=()=>{actions.hidden=!checks.some(check=>check.checked)};
+   contentBatch.classList.add('batch-ready');
+   for(const check of checks)check.addEventListener('change',update);
+   window.addEventListener('pageshow',update);
+   update();
+  }
+ }
  if(selectionToggle){
   const batch=document.querySelector('#media-batch'),checks=[...document.querySelectorAll('input[form="media-batch"]')];
   const count=document.querySelector('[data-selection-count]');
@@ -22,7 +34,7 @@
   let selecting=false;
   function update(){count.textContent=checks.filter(c=>c.checked).length+' selected'}
   function reset(){for(const c of checks)c.checked=false;update()}
-  selectionToggle.onclick=()=>{selecting=!selecting;document.body.classList.toggle('selecting-media',selecting);selectionToggle.textContent=selecting?'Cancel selection':'Select images';reset()};
+  selectionToggle.onclick=()=>{selecting=!selecting;document.body.classList.toggle('selecting-media',selecting);selectionToggle.textContent=selecting?'Cancel Selection':'Select Images';reset()};
   for(const c of checks)c.onchange=update;
   batch.addEventListener('submit',e=>{if(!checks.some(c=>c.checked)){e.preventDefault();count.textContent='Select at least one image'}});
   window.addEventListener('pageshow',reset);
@@ -102,7 +114,7 @@
  };
  document.addEventListener('submit', event => {
   const target = new URL(event.target.action).pathname;
-  if (target === '/admin/account') {
+  if (target === '/admin/account' || target === '/admin/backup/import') {
    try { sessionStorage.setItem('ezink-account-update', 'pending'); } catch {}
    return;
   }
@@ -116,7 +128,7 @@
  try {
   if (sessionStorage.getItem('ezink-account-update')) {
    sessionStorage.removeItem('ezink-account-update');
-   if (location.pathname === '/admin/login' && new URLSearchParams(location.search).get('changed') === '1') {
+   if (location.pathname === '/admin/login' && ['changed','restored'].some(key => new URLSearchParams(location.search).get(key) === '1')) {
     clearDrafts();
     channel?.postMessage('logout');
    }

@@ -51,7 +51,7 @@ try {
   await page.goto(base + '/admin/login')
   await page.locator('[name=username]').fill('writer')
   await page.locator('[name=password]').fill(password)
-  await page.getByRole('button', {name: 'Log in'}).click()
+  await page.getByRole('button', {name: 'Log In'}).click()
   await page.waitForURL('**/admin/')
   const first = await visit('/admin/content/1000')
   await page.locator('.ProseMirror').waitFor()

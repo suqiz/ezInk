@@ -446,13 +446,13 @@ func TestMediaDeletionShowsUsage(t *testing.T) {
 		t.Fatalf("missing card for %s", id)
 		return ""
 	}
-	if card := cardFor(unused.ID); !strings.Contains(card, "Unused in revisions") || !strings.Contains(card, "Delete image") {
+	if card := cardFor(unused.ID); !strings.Contains(card, "Unused in revisions") || !strings.Contains(card, "Delete Image") {
 		t.Fatal("unused image should be deletable")
 	}
-	if card := cardFor(used.ID); !strings.Contains(card, "Referenced in revisions") || !strings.Contains(card, "View references") || strings.Contains(card, "Delete image") {
+	if card := cardFor(used.ID); !strings.Contains(card, "Referenced in revisions") || !strings.Contains(card, "View References") || strings.Contains(card, "Delete Image") {
 		t.Fatal("historically referenced image should show references without a delete button")
 	}
-	if card := cardFor(imported.ID); !strings.Contains(card, "Linked to an import") || strings.Contains(card, "Delete image") {
+	if card := cardFor(imported.ID); !strings.Contains(card, "Linked to an import") || strings.Contains(card, "Delete Image") {
 		t.Fatal("imported image should not be deletable")
 	}
 	deleteImage := func(id string) *httptest.ResponseRecorder {

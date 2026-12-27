@@ -1,40 +1,46 @@
 {{define "icons"}}<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/></symbol>
 <symbol id="i-page" viewBox="0 0 24 24"><path d="M6 3h9l5 5v13H6zM14 3v6h6M9 13h8M9 17h8"/></symbol>
 <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 4h9l9 9-8 8-10-10z"/><circle cx="8" cy="8" r="1"/></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-6 5 7"/></symbol>
 <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/></symbol>
+<symbol id="i-account" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
 <symbol id="i-layers" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
 <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7M7 12h14"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="i-backup" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
 </svg>{{end}}
 {{define "icon"}}<svg class="icon" aria-hidden="true"><use href="#i-{{.}}"/></svg>{{end}}
 {{define "appearance"}}<label class="appearance">Appearance<select data-appearance><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>{{end}}
 {{define "nav"}}<nav class="side-nav" aria-label="Administration">
-<a class="{{if eq .Section "dashboard"}}active{{end}}" href="/admin/">{{template "icon" "grid"}}<span>Dashboard</span></a>
-<a href="/admin/content/new?kind=post">{{template "icon" "pen"}}<span>New post</span></a>
-<a href="/admin/content/new?kind=page">{{template "icon" "page"}}<span>New page</span></a>
+<a class="{{if eq .Section "dashboard"}}active{{end}}" {{if eq .Section "dashboard"}}aria-current="page"{{end}} href="/admin/">{{template "icon" "grid"}}<span>Dashboard</span></a>
+<a href="/admin/content/new?kind=post">{{template "icon" "pen"}}<span>New Post</span></a>
+<a href="/admin/content/new?kind=page">{{template "icon" "page"}}<span>New Page</span></a>
 <div class="nav-label">Library</div>
-<a class="{{if eq .Section "categories"}}active{{end}}" href="/admin/categories">{{template "icon" "tag"}}<span>Categories</span></a>
-<a class="{{if eq .Section "trash"}}active{{end}}" href="/admin/trash">{{template "icon" "trash"}}<span>Trash</span></a>
-<a class="{{if eq .Section "media"}}active{{end}}" href="/admin/media">{{template "icon" "image"}}<span>Media</span></a>
+<a class="{{if eq .Section "categories"}}active{{end}}" {{if eq .Section "categories"}}aria-current="page"{{end}} href="/admin/categories">{{template "icon" "tag"}}<span>Categories</span></a>
+<a class="{{if eq .Section "trash"}}active{{end}}" {{if eq .Section "trash"}}aria-current="page"{{end}} href="/admin/trash">{{template "icon" "trash"}}<span>Trash</span></a>
+<a class="{{if eq .Section "media"}}active{{end}}" {{if eq .Section "media"}}aria-current="page"{{end}} href="/admin/media">{{template "icon" "image"}}<span>Media</span></a>
 <div class="nav-label">Site</div>
-<a class="{{if eq .Section "settings"}}active{{end}}" href="/admin/settings">{{template "icon" "settings"}}<span>Settings</span></a>
-<a class="{{if eq .Section "account"}}active{{end}}" href="/admin/account">{{template "icon" "settings"}}<span>Admin account</span></a>
-<a class="{{if eq .Section "releases"}}active{{end}}" href="/admin/releases">{{template "icon" "layers"}}<span>Releases</span></a>
+<a class="{{if eq .Section "settings"}}active{{end}}" {{if eq .Section "settings"}}aria-current="page"{{end}} href="/admin/settings">{{template "icon" "settings"}}<span>Settings</span></a>
+<a class="{{if eq .Section "account"}}active{{end}}" {{if eq .Section "account"}}aria-current="page"{{end}} href="/admin/account">{{template "icon" "account"}}<span>Admin Account</span></a>
+<a class="{{if eq .Section "releases"}}active{{end}}" {{if eq .Section "releases"}}aria-current="page"{{end}} href="/admin/releases">{{template "icon" "layers"}}<span>Releases</span></a>
+<a class="{{if eq .Section "performance"}}active{{end}}" {{if eq .Section "performance"}}aria-current="page"{{end}} href="/admin/performance">{{template "icon" "pulse"}}<span>Performance</span></a>
+<a class="{{if eq .Section "backup"}}active{{end}}" {{if eq .Section "backup"}}aria-current="page"{{end}} href="/admin/backup">{{template "icon" "backup"}}<span>Backup &amp; Restore</span></a>
 </nav>{{end}}
-{{define "top"}}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>{{.Title}} · ezInk</title><script src="/admin/appearance.js"></script><link rel="stylesheet" href="/admin/admin.css">{{if .Editor}}<script src="/admin/codemirror.js" defer></script>{{end}}<script src="/admin/admin.js" defer></script>{{if .Editor}}<script src="/admin/recovery.js" defer></script><script src="/admin/editor.js" data-source-editor="/admin/source-editor.js" defer></script>{{end}}</head><body>
+{{define "top"}}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="/admin/ink.svg"><title>{{.Title}} · ezInk</title><script src="/admin/appearance.js"></script><link rel="stylesheet" href="/admin/admin.css">{{if .Editor}}<script src="/admin/codemirror.js" defer></script>{{end}}<script src="/admin/admin.js" defer></script>{{if .Editor}}<script src="/admin/recovery.js" defer></script><script src="/admin/editor.js" data-source-editor="/admin/source-editor.js" defer></script>{{end}}</head><body>
 {{template "icons" .}}
-{{if .Logged}}<div class="shell"><aside class="sidebar"><a class="brand" href="/admin/"><span class="brand-mark">e</span>ezInk</a>{{template "nav" .}}<div class="side-bottom"><a href="/" target="_blank" rel="noopener">View site ↗</a>{{template "appearance" .}}<form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="quiet">Log out</button></form></div></aside>
-<div class="workspace"><div class="mobile-bar"><a class="brand" href="/admin/"><span class="brand-mark">e</span>ezInk</a><details class="mobile-menu"><summary aria-label="Open navigation">{{template "icon" "menu"}}</summary><div class="mobile-menu-panel">{{template "nav" .}}<a href="/">View site ↗</a>{{template "appearance" .}}<form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Log out</button></form></div></details></div>
+<a class="skip-link" href="#main-content">Skip to content</a>
+{{if .Logged}}<div class="shell"><aside class="sidebar"><a class="brand" href="/admin/"><img class="brand-mark" src="/admin/ink.svg" alt="">ezInk</a>{{template "nav" .}}<div class="side-bottom"><a href="/" target="_blank" rel="noopener">View Site ↗</a>{{template "appearance" .}}<form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="quiet">Log Out</button></form></div></aside>
+<div class="workspace"><div class="mobile-bar"><a class="brand" href="/admin/"><img class="brand-mark" src="/admin/ink.svg" alt="">ezInk</a><details class="mobile-menu"><summary aria-label="Open Navigation">{{template "icon" "menu"}}</summary><div class="mobile-menu-panel">{{template "nav" .}}<a href="/">View Site ↗</a>{{template "appearance" .}}<form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Log Out</button></form></div></details></div>
 
-{{else}}<div class="login-shell"><a class="brand" href="/"><span class="brand-mark">e</span>ezInk</a>{{end}}
-<main class="{{if .Editor}}editor-main{{else}}page-main{{end}}">{{if not .Editor}}<h1>{{.Title}}</h1>{{end}}{{if .Message}}<p role="status" class="notice">{{.Message}}</p>{{end}}{{end}}
+{{else}}<div class="login-shell"><a class="brand" href="/"><img class="brand-mark" src="/admin/ink.svg" alt="">ezInk</a>{{end}}
+<main id="main-content" tabindex="-1" class="{{if .Editor}}editor-main{{else}}page-main{{end}}">{{if not .Editor}}<h1>{{.Title}}</h1>{{end}}{{if .Message}}<p role="status" class="notice">{{.Message}}</p>{{end}}{{end}}
 {{define "bottom"}}</main>{{if .Logged}}</div></div>{{else}}</div>{{end}}</body></html>{{end}}
-{{define "login"}}{{template "top" .}}<p class="muted">Sign in to your writing workspace.</p><form method="post" action="/admin/login"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Username<input name="username" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Log in</button></form>{{template "appearance" .}}{{template "bottom" .}}{{end}}
+{{define "login"}}{{template "top" .}}<p class="muted">Sign in to your writing workspace.</p><form method="post" action="/admin/login"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Username<input name="username" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Log In</button></form>{{template "appearance" .}}{{template "bottom" .}}{{end}}
 {{define "pagination"}}{{if or .Previous .Next}}<nav class="pager" aria-label="Pagination">
  {{if .Previous}}<a href="{{.Previous}}">Previous</a>{{end}}<span>Page {{.Page}}</span>{{if .Next}}<a href="{{.Next}}">Next</a>{{end}}
 </nav>{{end}}{{end}}
@@ -45,12 +51,35 @@
 {{range .ConfirmValues}}<input type="hidden" name="revision" value="{{.}}">{{end}}
 <input type="hidden" name="kind" value="{{.ContentKind}}">
 <label class="check"><input type="checkbox" name="confirm_future" value="1" required>I understand these revisions will be public immediately.</label>
-<div class="page-actions"><button class="primary">Confirm publication</button><a href="/admin/">Cancel</a></div></form>
+<div class="page-actions"><button class="primary">Confirm Publication</button><a href="/admin/">Cancel</a></div></form>
+{{template "bottom" .}}{{end}}
+{{define "performance"}}{{template "top" .}}
+<script defer src="/admin/performance.js"></script>
+<div class="performance">
+<div class="perf-row">
+ <span id="perf-time" class="muted" role="status">Loading metrics…</span>
+ <select id="perf-range" aria-label="Time range"><option value="60">Last hour</option><option value="360">Last 6 hours</option><option value="1440">Last 24 hours</option></select>
+</div>
+<noscript>Enable JavaScript to view performance metrics.</noscript>
+<section class="perf-services" aria-label="Service status">
+ <span>Web server <b id="perf-web">—</b></span>
+ <span>SQLite <b id="perf-db">—</b></span>
+ <span>Published site <b id="perf-site">—</b></span>
+</section>
+<div class="perf-grid">
+ <section><h2>System Load</h2><strong id="perf-cpu">—</strong><meter min="0" max="100" aria-label="System load" hidden></meter><small>CPU utilization</small></section>
+ <section><h2>Memory Usage</h2><strong id="perf-memory">—</strong><meter min="0" max="100" aria-label="Memory usage" hidden></meter><small>System memory</small></section>
+ <section><h2>Disk Usage</h2><strong id="perf-disk">—</strong><meter min="0" max="100" aria-label="Disk usage" hidden></meter><small>Instance filesystem</small></section>
+</div>
+<section><h2>Network Throughput</h2><div id="perf-network" class="perf-chart"></div></section>
+<section><h2>Available Memory Over Time</h2><div id="perf-history" class="perf-chart"></div></section>
+<small>Sampled every minute. History covers up to 24 hours and resets when ezInk restarts. Times are local to your browser.</small>
+</div>
 {{template "bottom" .}}{{end}}
 {{define "dashboard"}}{{template "top" .}}
-<div class="page-actions"><a class="button primary" href="/admin/content/new?kind=post">{{template "icon" "plus"}} Write a post</a>
-<a class="button" href="/admin/content/new?kind=page">New page</a></div>
-{{if .Recent}}<h2 class="section-title">Continue writing</h2>
+<div class="page-actions"><a class="button primary" href="/admin/content/new?kind=post">{{template "icon" "plus"}} Write a Post</a>
+<a class="button" href="/admin/content/new?kind=page">New Page</a></div>
+{{if .Recent}}<h2 class="section-title">Continue Writing</h2>
 <ul class="recent">{{range .Recent}}<li><a href="/admin/content/{{.ID}}">{{.Title}}</a><time>{{.Updated}}</time></li>{{end}}</ul>{{end}}
 <h2 class="section-title">Content</h2>
 <nav class="content-tabs" aria-label="Content type">
@@ -66,37 +95,38 @@
  <select name="sort" aria-label="Sort by"><option value="">Recently edited</option><option value="oldest" {{if eq .Sort "oldest"}}selected{{end}}>Oldest edits</option><option value="date" {{if eq .Sort "date"}}selected{{end}}>Publication date</option></select>
  <button>Apply</button>
 </form>
-<form method="post" action="/admin/publish"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="kind" value="{{.ContentKind}}">
+<form method="post" action="/admin/publish" data-content-batch><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="kind" value="{{.ContentKind}}">
 <div class="table-wrap"><table class="content-table"><thead><tr><th><span class="sr-only">Select</span></th><th>Title</th><th>Type</th><th>Status</th><th>Updated · {{.Site.Timezone}}</th></tr></thead><tbody>
-{{range .Items}}<tr><td><input type="checkbox" name="revision" value="{{.ID}}:{{.Revision}}" aria-label="Select {{.Title}}"></td><td><a class="content-title" href="/admin/content/{{.ID}}">{{.Title}}</a>{{if .Published}}<div class="row-actions"><a href="{{if eq .Kind "page"}}/{{.Slug}}{{else}}/archives/{{.PublicID}}{{end}}" target="_blank" rel="noopener">View</a> <button type="button" data-copy-url="{{if eq .Kind "page"}}/{{.Slug}}{{else}}/archives/{{.PublicID}}{{end}}">Copy link</button></div>{{end}}</td><td>{{if eq .Kind "page"}}Page{{else}}Post{{end}}</td><td><span class="status-pill {{.Status}}">{{if eq .Status "Modified"}}Unpublished changes{{else}}{{.Status}}{{end}}</span></td><td>{{.Updated}}</td></tr>
+{{range .Items}}<tr><td><input type="checkbox" name="revision" value="{{.ID}}:{{.Revision}}" aria-label="Select {{.Title}}"></td><td><a class="content-title" href="/admin/content/{{.ID}}">{{.Title}}</a>{{if .Published}}<div class="row-actions"><a href="{{if eq .Kind "page"}}/{{.Slug}}{{else}}/archives/{{.PublicID}}{{end}}" target="_blank" rel="noopener">View</a> <button type="button" data-copy-url="{{if eq .Kind "page"}}/{{.Slug}}{{else}}/archives/{{.PublicID}}{{end}}">Copy Link</button></div>{{end}}</td><td>{{if eq .Kind "page"}}Page{{else}}Post{{end}}</td><td><span class="status-pill {{.Status}}">{{if eq .Status "Modified"}}Unpublished changes{{else}}{{.Status}}{{end}}</span></td><td>{{.Updated}}</td></tr>
 {{else}}<tr><td colspan="5" class="empty">{{if or .Search .Status}}No matching content.{{else if eq .ContentKind "page"}}No pages yet.{{else if eq .ContentKind "post"}}No posts yet.{{else}}No content yet.{{end}}</td></tr>{{end}}
-</tbody></table></div>{{if .Items}}<div class="page-actions"><label class="check"><input type="checkbox" name="confirm_future" value="1"> Confirm immediate publication for future-dated selections</label><button>Publish selected revisions</button><span class="muted">Selection applies to this page only.</span></div>{{end}}</form>
+</tbody></table></div>{{if .Items}}<div class="page-actions" data-content-batch-actions><label class="check batch-future"><input type="checkbox" name="confirm_future" value="1"> Confirm immediate publication for future-dated selections</label><button>Publish Selected Revisions</button><span class="muted">Selection applies to this page only.</span></div>{{end}}</form>
 {{template "pagination" .}}{{template "bottom" .}}{{end}}
 {{define "trash"}}{{template "top" .}}
 <p class="muted">Restoring an item returns it to your drafts with its revision history.</p>
 <ul class="plain-list">{{range .Items}}<li><strong>{{.Title}}</strong> · {{.Kind}} <span class="muted">Deleted {{.Updated}}</span>
-<form method="post" action="/admin/trash/{{.ID}}/restore"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="baseline" value="{{.Revision}}"><button>Restore as draft</button></form></li>
+<form method="post" action="/admin/trash/{{.ID}}/restore"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="baseline" value="{{.Revision}}"><button>Restore as Draft</button></form></li>
 {{else}}<li>Trash is empty.</li>{{end}}</ul>{{template "pagination" .}}{{template "bottom" .}}{{end}}
 {{define "edit"}}{{template "top" .}}
-<div class="edit-bar"><a class="back-link" href="/admin/" aria-label="Back to dashboard">{{template "icon" "back"}}<span>Back</span></a><span id="save-status" class="save-status" role="status">{{if not .Revision.ID}}New draft{{else if eq .Revision.Published .Revision.ID}}Published{{else if .Revision.Published}}Published with changes{{else}}Saved draft{{end}}</span>
+<div class="edit-bar"><a class="back-link" href="/admin/" aria-label="Back to Dashboard">{{template "icon" "back"}}<span>Back</span></a><span id="save-status" class="save-status" role="status">{{if not .Revision.ID}}New draft{{else if eq .Revision.Published .Revision.ID}}Published{{else if .Revision.Published}}Published with changes{{else}}Saved draft{{end}}</span>
 <div class="edit-actions">
 <button type="button" id="focus-toggle" aria-pressed="false">Focus</button>
-<button type="button" id="settings-toggle" aria-controls="content-settings" aria-expanded="false" class="settings-toggle" aria-label="Open content settings">{{template "icon" "settings"}}</button><button type="button" id="toggle-preview" aria-expanded="false" title="Quick preview">Preview</button>
-<button type="button" id="site-preview" title="Preview unsaved changes in your theme">Site Preview</button><button type="submit" form="editor" id="save-draft">Save draft</button><button type="button" id="publish-button" class="primary">Publish</button>
-<details class="edit-more"><summary aria-label="More writing actions">⋯</summary><div>
-<button type="button" data-editor-action="site-preview">Site Preview</button><button type="button" data-editor-action="settings-toggle">Content settings</button><button type="button" data-editor-action="save-draft">Save draft</button><button type="button" data-editor-action="focus-toggle">Focus mode</button>{{template "appearance" .}}</div></details></div></div>
+<button type="button" id="settings-toggle" aria-controls="content-settings" aria-expanded="false" class="settings-toggle" aria-label="Open Content Settings">{{template "icon" "settings"}}</button><button type="button" id="toggle-preview" aria-expanded="false" title="Preview the current body, including unsaved changes">Preview</button>
+<button type="submit" form="editor" id="save-draft">Save Draft</button><button type="button" id="publish-button" class="primary">Publish</button>
+<details class="edit-more"><summary aria-label="More Writing Actions">⋯</summary><div>
+<button type="button" id="site-preview"><span>Site Preview<small>Current content · published theme</small></span></button><button type="button" data-editor-action="settings-toggle">Content Settings</button><button type="button" data-editor-action="save-draft">Save Draft</button><button type="button" data-editor-action="focus-toggle">Focus Mode</button>{{template "appearance" .}}</div></details></div></div>
+<div id="save-feedback" role="status"></div>
 <section id="draft-recovery" class="recovery-actions" hidden>
  <p id="draft-message" role="alert"></p>
- <button type="button" id="restore-draft" class="primary">Restore draft</button>
+ <button type="button" id="restore-draft" class="primary">Restore Draft</button>
  <button type="button" id="compare-draft">Compare</button>
- <button type="button" id="download-draft">Download a copy</button>
+ <button type="button" id="download-draft">Download a Copy</button>
  <button type="button" id="discard-draft" class="danger">Discard</button>
 </section>
 <dialog id="draft-comparison" aria-labelledby="compare-heading">
  <form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form>
- <h2 id="compare-heading">Compare drafts</h2>
- <div class="compare"><section><h3>Saved revision</h3><pre id="server-copy"></pre></section>
- <section><h3>Local draft</h3><pre id="local-copy"></pre></section></div>
+ <h2 id="compare-heading">Compare Drafts</h2>
+ <div class="compare"><section><h3>Saved Revision</h3><pre id="server-copy"></pre></section>
+ <section><h3>Local Draft</h3><pre id="local-copy"></pre></section></div>
 </dialog>
 <p id="storage-warning" class="notice" role="alert" hidden>Browser storage is unavailable. Save frequently or download a copy before leaving.</p>
 <form id="editor" method="post" action="{{.Action}}" data-content-id="{{if .Revision.ContentID}}{{.Revision.ContentID}}{{end}}" data-published="{{.Revision.Published}}" data-site-pending="{{.SitePending}}">
@@ -108,9 +138,9 @@
 <p id="title-error" class="field-error" role="alert" hidden></p>
 <button type="button" id="format-toggle" aria-expanded="true">Format ▴</button><div id="editor-tools" class="editor-tools" hidden>
 <div class="tool-group"><select id="block-format" aria-label="Text style"><option value="paragraph">Paragraph</option><option value="heading2">Heading 2</option><option value="heading3">Heading 3</option><option value="heading4">Heading 4</option></select></div>
-<div class="tool-group"><button type="button" data-command="strong" title="Bold" aria-label="Bold"><b>B</b></button><button type="button" data-command="em" title="Italic" aria-label="Italic"><i>I</i></button><button type="button" data-command="strike" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button><button type="button" data-command="code" title="Inline code" aria-label="Inline code">&lt;/&gt;</button></div>
-<div class="tool-group"><button type="button" data-command="bullet" aria-label="Bullet list" title="Bullet list">• ≡</button><button type="button" data-command="ordered" aria-label="Numbered list" title="Numbered list">1. ≡</button><button type="button" data-command="quote" aria-label="Block quote" title="Block quote">❝</button><button type="button" data-command="codeblock" aria-label="Code block" title="Code block">{ }</button><button type="button" data-command="rule" aria-label="Divider" title="Divider">―</button></div>
-<div class="tool-group"><button type="button" data-command="link" aria-label="Edit link" title="Edit link">↗</button><button type="button" id="insert-image" aria-label="Insert image" title="Insert image">{{template "icon" "image"}}</button></div>
+<div class="tool-group"><button type="button" data-command="strong" title="Bold" aria-label="Bold"><b>B</b></button><button type="button" data-command="em" title="Italic" aria-label="Italic"><i>I</i></button><button type="button" data-command="strike" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button><button type="button" data-command="code" title="Inline Code" aria-label="Inline Code">&lt;/&gt;</button></div>
+<div class="tool-group"><button type="button" data-command="bullet" aria-label="Bullet List" title="Bullet List">• ≡</button><button type="button" data-command="ordered" aria-label="Numbered List" title="Numbered List">1. ≡</button><button type="button" data-command="quote" aria-label="Block Quote" title="Block Quote">❝</button><button type="button" data-command="codeblock" aria-label="Code Block" title="Code Block">{ }</button><button type="button" data-command="rule" aria-label="Divider" title="Divider">―</button></div>
+<div class="tool-group"><button type="button" data-command="link" aria-label="Edit Link" title="Edit Link">↗</button><button type="button" id="insert-image" aria-label="Insert Image" title="Insert Image">{{template "icon" "image"}}</button></div>
 <div class="tool-group"><button type="button" data-command="undo" aria-label="Undo" title="Undo">↶</button><button type="button" data-command="redo" aria-label="Redo" title="Redo">↷</button></div>
 <button type="button" id="mode-toggle" class="mode-toggle">Markdown</button></div>
 <p id="editor-warning" class="notice" role="status" hidden></p>
@@ -119,41 +149,41 @@
 <div id="visual-editor" hidden></div>
 
 </section>
-<details class="settings-panel" id="content-settings" open><summary>Content settings</summary><div class="settings-fields">
-<button type="button" id="settings-close" class="settings-close">Close settings</button>
+<details class="settings-panel" id="content-settings" open><summary>Content Settings</summary><div class="settings-fields">
+<button type="button" id="settings-close" class="settings-close">Close Settings</button>
 {{if eq .Revision.Kind "post"}}<input type="hidden" name="slug" value="{{.Revision.Slug}}">
-<p class="permalink">Permanent link<br>{{if .Revision.PublicID}}<a href="/archives/{{.Revision.PublicID}}">/archives/{{.Revision.PublicID}}</a> <button type="button" data-copy-url="/archives/{{.Revision.PublicID}}">Copy link</button>{{else}}Assigned when the draft is saved.{{end}}</p>
+<p class="permalink">Permanent link<br>{{if .Revision.PublicID}}<a href="/archives/{{.Revision.PublicID}}">/archives/{{.Revision.PublicID}}</a> <button type="button" data-copy-url="/archives/{{.Revision.PublicID}}">Copy Link</button>{{else}}Assigned when the draft is saved.{{end}}</p>
 {{else}}<label>Page path<input name="slug" value="{{.Revision.Slug}}" placeholder="Generated from title" maxlength="100" pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="slug-error" {{if .Revision.Published}}readonly{{end}}></label><p class="muted">Public path: /<span id="path-preview">{{.Revision.Slug}}</span>{{if .Revision.Published}} · Published paths cannot be changed.{{end}}</p>{{end}}<p id="slug-error" class="field-error" role="alert" hidden></p>
 <label>Publication time ({{.Site.Timezone}})<input type="datetime-local" step="1" name="date" value="{{.Date}}" required></label>
 <label>Language <input name="language" value="{{.Revision.Language}}" placeholder="Site default" maxlength="32"></label>
 <label>Summary<textarea name="summary" rows="4" maxlength="2000" placeholder="Optional summary" aria-describedby="summary-error">{{.Revision.Summary}}</textarea></label>
 <p id="summary-error" class="field-error" role="alert" hidden></p>
 {{if eq .Revision.Kind "post"}}<fieldset><legend>Categories</legend>{{range .Categories}}<label class="check"><input type="checkbox" name="category" value="{{.ID}}" {{if .Selected}}checked{{end}}>{{.Name}}</label>{{else}}<p class="muted">No categories yet.</p>{{end}}</fieldset>{{end}}
-</div></details><section id="preview-panel" hidden><h2>Quick Preview</h2><p class="muted">Current body · Unsaved changes may be included.</p><div id="preview" class="body"></div></section></div>
+</div></details><section id="preview-panel" hidden><h2>Body Preview</h2><p class="muted">Current body · Includes unsaved changes.</p><div id="preview" class="body"></div></section></div>
 </form>
 <noscript><p class="notice">JavaScript is disabled. Edit Markdown below and save using the form above.</p></noscript>
-{{if .Revision.ContentID}}<section class="secondary-actions"><a href="/admin/content/{{.Revision.ContentID}}/history">Revision history</a> <a href="/admin/preview?id={{.Revision.ContentID}}">Preview saved draft</a>
-<form method="post" action="/admin/content/{{.Revision.ContentID}}/publish" class="fallback-publish"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="revision" value="{{.Revision.ID}}"><label class="check"><input type="checkbox" name="confirm_future" value="1"> Confirm immediate publication for a future date</label><button>Publish saved revision</button></form>
+{{if .Revision.ContentID}}<section class="secondary-actions"><a href="/admin/content/{{.Revision.ContentID}}/history">Revision History</a> <a href="/admin/preview?id={{.Revision.ContentID}}" title="Preview the last saved revision in the published theme">Preview Saved Draft</a>
+<form method="post" action="/admin/content/{{.Revision.ContentID}}/publish" class="fallback-publish"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="revision" value="{{.Revision.ID}}"><label class="check"><input type="checkbox" name="confirm_future" value="1"> Confirm immediate publication for a future date</label><button>Publish Saved Revision</button></form>
 {{if .Revision.Published}}<form method="post" action="/admin/content/{{.Revision.ContentID}}/withdraw" data-confirm="Withdraw this published content?"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Withdraw</button></form>{{end}}
-<form method="post" action="/admin/content/{{.Revision.ContentID}}/trash" data-confirm="Move this content to trash?"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="danger">Move to trash</button></form></section>{{end}}
-<dialog id="publish-check" aria-labelledby="publish-heading"><h2 id="publish-heading">Review publication</h2><dl id="publish-details"></dl><p id="publish-notes" class="notice" hidden></p><div class="page-actions"><button type="button" id="confirm-publish" class="primary">Publish</button><button type="button" id="cancel-publish">Cancel</button></div></dialog>
+<form method="post" action="/admin/content/{{.Revision.ContentID}}/trash" data-confirm="Move this content to trash?"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="danger">Move to Trash</button></form></section>{{end}}
+<dialog id="publish-check" aria-labelledby="publish-heading"><h2 id="publish-heading">Review Publication</h2><dl id="publish-details"></dl><p id="publish-notes" class="notice" hidden></p><div class="page-actions"><button type="button" id="confirm-publish" class="primary">Publish</button><button type="button" id="cancel-publish">Cancel</button></div></dialog>
 <dialog id="insert-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form><div id="dialog-content"></div></dialog>
 <input type="file" id="image-file" accept="image/jpeg,image/png" hidden>
 {{template "bottom" .}}{{end}}
 {{define "history"}}{{template "top" .}}
-<p><a href="/admin/content/{{.ContentID}}">Back to editor</a> · Current revision {{.Revision.ID}}{{if .Revision.Published}} · Published revision {{.Revision.Published}}{{end}}</p>
+<p><a href="/admin/content/{{.ContentID}}">Back to Editor</a> · Current revision {{.Revision.ID}}{{if .Revision.Published}} · Published revision {{.Revision.Published}}{{end}}</p>
 {{if .Selected.ID}}<h2>Revision {{.Selected.ID}} · {{.Selected.Title}}</h2>
-<details><summary>Markdown source</summary><pre class="source-copy">{{.Selected.Body}}</pre></details>
-<h3>Changes to revision {{.Revision.ID}}</h3>
+<details><summary>Markdown Source</summary><pre class="source-copy">{{.Selected.Body}}</pre></details>
+<h3>Changes to Revision {{.Revision.ID}}</h3>
 <pre class="diff">{{range .Diff}}<span class="{{.Class}}">{{if eq .Class "added"}}+ {{else if eq .Class "removed"}}− {{else}}  {{end}}{{.Text}}</span>{{end}}</pre>{{end}}
 <ul class="plain-list">{{range .History}}<li><a href="?revision={{.ID}}">Revision {{.ID}} · {{.Title}}</a> <span class="muted">{{.Created}}</span>
 {{if eq .ID $.Revision.ID}} · Current{{end}}{{if eq .ID $.Revision.Published}} · Published{{end}}
-<form method="post" action="/admin/content/{{$.ContentID}}/restore"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="revision" value="{{.ID}}"><input type="hidden" name="baseline" value="{{$.Revision.ID}}"><button>Restore as draft</button></form></li>{{end}}</ul>
+<form method="post" action="/admin/content/{{$.ContentID}}/restore"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="revision" value="{{.ID}}"><input type="hidden" name="baseline" value="{{$.Revision.ID}}"><button>Restore as Draft</button></form></li>{{end}}</ul>
 {{template "pagination" .}}{{template "bottom" .}}{{end}}
-{{define "categories"}}{{template "top" .}}<form class="stack-form" method="post" action="/admin/categories"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Name<input name="name" required></label><label>Slug<input name="slug" required></label><button class="primary">Add category</button></form>
-<ul class="plain-list">{{range .Categories}}<li><form class="stack-form" method="post" action="/admin/categories"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="slug" value="{{.Slug}}"><label>{{.Slug}}<input name="name" value="{{.Name}}" required></label><button>Save name</button> <button class="danger" name="delete" value="1" data-confirm="Delete this unused category?">Delete unused category</button></form></li>{{end}}</ul><p class="muted">Category name changes take effect when site settings are published.</p>{{template "bottom" .}}{{end}}
+{{define "categories"}}{{template "top" .}}<form class="stack-form" method="post" action="/admin/categories"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Name<input name="name" required></label><label>Slug<input name="slug" required></label><button class="primary">Add Category</button></form>
+<ul class="plain-list">{{range .Categories}}<li><form class="stack-form" method="post" action="/admin/categories"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="slug" value="{{.Slug}}"><label>{{.Slug}}<input name="name" value="{{.Name}}" required></label><button>Save Name</button> <button class="danger" name="delete" value="1" data-confirm="Delete this unused category?">Delete Unused Category</button></form></li>{{end}}</ul><p class="muted">Category name changes take effect when site settings are published.</p>{{template "bottom" .}}{{end}}
 {{define "media"}}{{template "top" .}}
-<p><a href="/admin/collections">Manage collections</a></p>
+<p><a href="/admin/collections">Manage Collections</a></p>
 <form class="page-actions" data-media-upload enctype="multipart/form-data" method="post" action="/admin/media"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Back}}"><label>JPEG or PNG<input type="file" name="file" accept="image/jpeg,image/png" required></label><button class="primary">Upload</button></form><div data-upload-result role="status"></div>
 <form method="get" action="/admin/media" class="media-filters">
 <label>Search images or post titles<input name="q" type="search" placeholder="Search images or post titles…" value="{{.Search}}"></label>
@@ -163,85 +193,110 @@
 <label>Type<select name="type"><option value="">All types</option><option value="jpeg" {{if eq .MediaFilter.Type "jpeg"}}selected{{end}}>JPEG</option><option value="png" {{if eq .MediaFilter.Type "png"}}selected{{end}}>PNG</option></select></label>
 <label>Collection<select name="collection"><option value="">All collections</option><option value="uncategorized" {{if eq .MediaFilter.Collection "uncategorized"}}selected{{end}}>Uncategorized</option>{{range .Collections}}<option value="{{.ID}}" {{if eq $.MediaFilter.Collection (printf "%d" .ID)}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
 <label>Sort<select name="sort"><option value="newest">Newest first</option><option value="oldest" {{if eq .MediaFilter.Sort "oldest"}}selected{{end}}>Oldest first</option><option value="largest" {{if eq .MediaFilter.Sort "largest"}}selected{{end}}>Largest first</option><option value="smallest" {{if eq .MediaFilter.Sort "smallest"}}selected{{end}}>Smallest first</option></select></label>
-<button class="primary">Search</button><a href="/admin/media">Clear filters</a></div></form>
+<button class="primary">Search</button><a href="/admin/media">Clear Filters</a></div></form>
 <nav class="content-tabs" aria-label="Image usage">{{range .MediaTabs}}<a href="{{.URL}}" {{if .Active}}aria-current="page"{{end}}>{{.Label}} ({{.Count}})</a>{{end}}</nav>
 <p class="muted">In use includes saved versions, items in Trash and imports. Unused means no saved association. Unsaved browser content is not counted.</p>
-<button type="button" data-selection-toggle hidden>Select images</button>
+<button type="button" data-selection-toggle hidden>Select Images</button>
 <form id="media-batch" class="media-selection page-actions" method="post" action="/admin/media/collections">
 <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="back" value="{{.Back}}">
 <span aria-live="polite" data-selection-count>0 selected</span>
 <label>Collection<select name="collection" required><option value="">Choose collection</option>{{range .Collections}}<option value="{{.ID}}" {{if eq $.MediaFilter.Collection (printf "%d" .ID)}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
-<button name="action" value="add">Add to collection</button>
-{{if and .MediaFilter.Collection (ne .MediaFilter.Collection "all") (ne .MediaFilter.Collection "uncategorized")}}<button name="action" value="remove">Remove from this collection</button>{{end}}
+<button name="action" value="add">Add to Collection</button>
+{{if and .MediaFilter.Collection (ne .MediaFilter.Collection "all") (ne .MediaFilter.Collection "uncategorized")}}<button name="action" value="remove">Remove from This Collection</button>{{end}}
 </form>
 <div class="media-grid">{{range .Media}}<article class="media-card"><a aria-label="View {{.Original}}" href="/admin/media/{{.ID}}/details?back={{$.Back | urlquery}}"><img src="/admin/media/{{.ID}}/thumbnail" alt="" loading="lazy"></a><div>
 <label class="media-check media-selection"><input form="media-batch" aria-label="Select {{.Original}}" type="checkbox" name="media" value="{{.ID}}"> Select image</label>
 <a href="/admin/media/{{.ID}}/details?back={{$.Back | urlquery}}"><strong>{{if .DisplayName}}{{.DisplayName}}{{else}}{{.Original}}{{end}}</strong></a>
 {{if .DisplayName}}<p class="muted">{{.Original}}</p>{{end}}
 <p class="muted">{{.Width}} × {{.Height}} · {{.SizeLabel}}</p><p class="muted">{{if .Created}}{{.Created}}{{else}}Upload time unknown{{end}} · {{if .OriginalAvailable}}Original saved{{else}}Historical source{{end}}</p>
-{{if .OriginalAvailable}}<a href="/admin/media/{{.ID}}/original">Download original</a>{{end}}
-{{if .Referenced}}<p class="muted">Referenced in revisions</p><a href="/admin/media/{{.ID}}/details?back={{$.Back | urlquery}}">View references</a>
+{{if .OriginalAvailable}}<a href="/admin/media/{{.ID}}/original">Download Original</a>{{end}}
+{{if .Referenced}}<p class="muted">Referenced in revisions</p><a href="/admin/media/{{.ID}}/details?back={{$.Back | urlquery}}">View References</a>
 {{else if .Imported}}<p class="muted">Linked to an import</p>
-{{else}}<p class="muted">Unused in revisions</p><form class="delete-image" method="post" action="/admin/media/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="back" value="{{$.Back}}"><noscript><label class="check"><input type="checkbox" required> Permanently delete {{.Original}}? This cannot be undone.</label></noscript><button class="danger" data-confirm="Permanently delete {{.Original}}? This cannot be undone.">Delete image</button></form>{{end}}
+{{else}}<p class="muted">Unused in revisions</p><form class="delete-image" method="post" action="/admin/media/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="back" value="{{$.Back}}"><noscript><label class="check"><input type="checkbox" required> Permanently delete {{.Original}}? This cannot be undone.</label></noscript><button class="danger" data-confirm="Permanently delete {{.Original}}? This cannot be undone.">Delete Image</button></form>{{end}}
 </div></article>{{else}}<p class="empty">No images found. Upload an image or clear the filters.</p>{{end}}</div>{{template "pagination" .}}{{template "bottom" .}}{{end}}
-{{define "media-detail"}}{{template "top" .}}{{range .Media}}<h2>{{if .DisplayName}}{{.DisplayName}}{{else}}{{.Original}}{{end}}</h2><p>{{if .DisplayName}}{{.Original}} · {{end}}{{.Width}} × {{.Height}} · {{.MIME}} · {{if .OriginalAvailable}}<a href="/admin/media/{{.ID}}/original">Download original</a>{{else}}Historical source{{end}}</p><img class="detail-image" src="/admin/media/{{.ID}}" alt=""><p>Markdown reference <code>media:{{.ID}}</code></p>
+{{define "media-detail"}}{{template "top" .}}{{range .Media}}<h2>{{if .DisplayName}}{{.DisplayName}}{{else}}{{.Original}}{{end}}</h2><p>{{if .DisplayName}}{{.Original}} · {{end}}{{.Width}} × {{.Height}} · {{.MIME}} · {{if .OriginalAvailable}}<a href="/admin/media/{{.ID}}/original">Download Original</a>{{else}}Historical source{{end}}</p><img class="detail-image" src="/admin/media/{{.ID}}" alt=""><p>Markdown reference <code>media:{{.ID}}</code></p>
 <form class="stack-form" method="post" action="/admin/media/{{.ID}}/metadata">
 <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="back" value="{{$.Back}}">
 <label>Display name<input name="display_name" value="{{.DisplayName}}"></label>
 <label>Description<textarea name="description" rows="4">{{.Description}}</textarea></label>
 <p class="muted">Private library information. These fields do not change image alternative text.</p>
-<button class="primary">Save details</button></form>
+<button class="primary">Save Details</button></form>
 <form class="stack-form spaced" method="post" action="/admin/media/{{.ID}}/collections">
 <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="back" value="{{$.Back}}">
-<fieldset><legend>Collections</legend>{{range $.Collections}}<label class="check"><input type="checkbox" name="collection" value="{{.ID}}" {{if index $.SelectedCollections .ID}}checked{{end}}>{{.Name}}</label>{{else}}<p>No collections yet. <a href="/admin/collections">Manage collections</a></p>{{end}}</fieldset>
-<button>Save collections</button></form>{{if .Imported}}<p class="muted">This image is linked to an import and cannot be deleted.</p>{{end}}{{end}}<h2>Referenced by</h2><ul class="plain-list">{{range .Items}}<li>{{if eq .Status "In trash"}}{{.Title}} · In trash{{else}}<a href="/admin/content/{{.ID}}/history">{{.Title}}</a> · {{.Kind}} · {{.Status}}{{end}}{{if .ReferenceTitles}}<p class="muted">Referenced under {{.ReferenceTitles}}</p>{{end}}</li>{{else}}<li>No saved revision references.</li>{{end}}</ul><a href="{{.Back}}">Back to media</a>{{template "bottom" .}}{{end}}
+<fieldset><legend>Collections</legend>{{range $.Collections}}<label class="check"><input type="checkbox" name="collection" value="{{.ID}}" {{if index $.SelectedCollections .ID}}checked{{end}}>{{.Name}}</label>{{else}}<p>No collections yet. <a href="/admin/collections">Manage Collections</a></p>{{end}}</fieldset>
+<button>Save Collections</button></form>{{if .Imported}}<p class="muted">This image is linked to an import and cannot be deleted.</p>{{end}}{{end}}<h2>Referenced By</h2><ul class="plain-list">{{range .Items}}<li>{{if eq .Status "In trash"}}{{.Title}} · In trash{{else}}<a href="/admin/content/{{.ID}}/history">{{.Title}}</a> · {{.Kind}} · {{.Status}}{{end}}{{if .ReferenceTitles}}<p class="muted">Referenced under {{.ReferenceTitles}}</p>{{end}}</li>{{else}}<li>No saved revision references.</li>{{end}}</ul><a href="{{.Back}}">Back to Media</a>{{template "bottom" .}}{{end}}
 {{define "collections"}}{{template "top" .}}
-<p><a href="/admin/media">Back to media</a></p>
-<form class="stack-form" method="post" action="/admin/collections"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Collection name<input name="name" required></label><button class="primary">Create collection</button></form>
+<p><a href="/admin/media">Back to Media</a></p>
+<form class="stack-form" method="post" action="/admin/collections"><input type="hidden" name="csrf" value="{{.CSRF}}"><label>Collection name<input name="name" required></label><button class="primary">Create Collection</button></form>
 <ul class="plain-list">{{range .Collections}}<li><strong>{{.Name}}</strong> · {{.Count}} images
 <form class="stack-form" method="post" action="/admin/collections"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><label>Collection name<input name="name" value="{{.Name}}" required></label><button>Rename</button></form>
-<form method="post" action="/admin/collections/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><label class="check"><input type="checkbox" name="confirm" value="1" required> I understand that only the grouping is removed. Images are kept.</label><button class="danger" data-confirm="Delete this collection? Images will be kept.">Delete collection</button></form>
+<form method="post" action="/admin/collections/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><label class="check"><input type="checkbox" name="confirm" value="1" required> I understand that only the grouping is removed. Images are kept.</label><button class="danger" data-confirm="Delete this collection? Images will be kept.">Delete Collection</button></form>
 </li>{{else}}<li>No collections yet.</li>{{end}}</ul>{{template "bottom" .}}{{end}}
 {{define "media-duplicate"}}{{template "top" .}}
 <p>An identical original is already in the library.</p>
 {{with .Duplicate}}<img class="duplicate-thumb" src="/admin/media/{{.ID}}/thumbnail" alt=""><p>{{.Original}} · {{.Width}} × {{.Height}}</p>
-<a class="button" href="/admin/media/{{.ID}}/details?back={{$.Back | urlquery}}">Use existing</a>
+<a class="button" href="/admin/media/{{.ID}}/details?back={{$.Back | urlquery}}">Use Existing</a>
 <form class="stack-form spaced" method="post" action="/admin/media" enctype="multipart/form-data">
 <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="copy" value="1"><input type="hidden" name="back" value="{{$.Back}}">
-<label>Select the file again to upload a copy<input type="file" name="file" accept="image/jpeg,image/png" required></label><button>Upload a copy</button></form>{{end}}
+<label>Select the file again to upload a copy<input type="file" name="file" accept="image/jpeg,image/png" required></label><button>Upload a Copy</button></form>{{end}}
 <p><a href="{{.Back}}">Cancel</a></p>{{template "bottom" .}}{{end}}
-{{define "settings"}}{{template "top" .}}<form class="stack-form" method="post" action="/admin/settings"><input type="hidden" name="csrf" value="{{.CSRF}}">
-<label>Site title<input name="title" value="{{.Site.Title}}" required></label><label>Subtitle<input name="subtitle" value="{{.Site.Subtitle}}"></label><label>Author<input name="author" value="{{.Site.Author}}"></label>
+{{define "settings"}}{{template "top" .}}<form class="stack-form" method="post" enctype="multipart/form-data" action="/admin/settings"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Site title<input name="title" value="{{.Site.Title}}" required></label>
+<fieldset class="branding"><legend>Site Identity</legend>
+<p class="muted">PNG or JPEG, up to 12 MB each. A square image works best.</p>
+<label>Logo beside site title<input type="file" name="logo" accept="image/png,image/jpeg"></label>
+{{if .Site.Logo}}<label class="check"><img width="36" src="/admin/branding/logo" alt="Current logo"><input type="checkbox" name="remove_logo" value="1"> Remove logo</label>{{end}}
+<label>Browser tab icon<input type="file" name="icon" accept="image/png,image/jpeg"></label>
+{{if .Site.Icon}}<label class="check"><img width="32" src="/admin/branding/icon" alt="Current icon"><input type="checkbox" name="remove_icon" value="1"> Use theme icon</label>{{end}}
+</fieldset><label>Subtitle<input name="subtitle" value="{{.Site.Subtitle}}"></label><label>Author<input name="author" value="{{.Site.Author}}"></label>
 <label>Default language<input name="language" value="{{.Site.Language}}" placeholder="en" maxlength="32"></label><label>Timezone<input name="timezone" value="{{.Site.Timezone}}" required></label><label>License/Copyright text<input name="license" value="{{.Site.License}}"></label><label>Theme directory name<input name="theme" value="{{.Site.Theme}}" required></label>
-<label>Feed entries<input type="number" name="feed_limit" min="0" max="100000" value="{{.Site.FeedLimit}}"><small>Use 0 for all posts.</small></label>
-<label>Feed content<select name="feed_mode"><option value="full" {{if ne .Site.FeedMode "summary"}}selected{{end}}>Full content</option><option value="summary" {{if eq .Site.FeedMode "summary"}}selected{{end}}>Summary only</option></select></label>
-<label>Navigation, one Label | URL per line<textarea name="navigation" rows="5">{{.Navigation}}</textarea></label><button class="primary">Save settings draft</button></form>
-<form class="spaced" method="post" action="/admin/settings/publish"><input type="hidden" name="csrf" value="{{.CSRF}}"><button>Publish saved site settings and category names</button></form><p><a href="/admin/theme-preview">Preview saved theme and settings</a></p>{{template "bottom" .}}{{end}}
+<label>Homepage posts per page<input type="number" name="home_posts_per_page" min="1" max="1000" required value="{{.Site.HomePageSize}}"><small>Defaults to 10. Applies only to the homepage and its numbered pages.</small></label>
+<label>RSS feed entries<input type="number" name="feed_limit" min="0" max="100000" value="{{.Site.FeedLimit}}"><small>Only affects /feed. Use 0 for all published posts or 3 for the latest three.</small></label>
+<label>RSS feed content<select name="feed_mode"><option value="full" {{if ne .Site.FeedMode "summary"}}selected{{end}}>Full content</option><option value="summary" {{if eq .Site.FeedMode "summary"}}selected{{end}}>Summary only</option></select></label>
+<label>Navigation, one Label | URL per line<textarea name="navigation" rows="5">{{.Navigation}}</textarea></label>
+<p class="muted">Preview uses draft settings and published content. Publishing also updates category names.</p>
+<div class="page-actions"><button>Save Draft</button><button class="primary" formaction="/admin/settings/publish">Save &amp; Publish</button>
+<button name="preview" value="1" formtarget="_blank">Save &amp; Preview ↗</button></div></form>
+<p><a href="/admin/theme-preview" target="_blank" rel="noopener">Preview Saved Draft ↗</a></p>{{template "bottom" .}}{{end}}
+{{define "backup"}}{{template "top" .}}
+<div class="stack-form">
+<h2>Export Site</h2>
+<p>Download all saved content, drafts, revisions, media, themes, settings and releases. The archive includes the administrator account and server configuration. Keep it private.</p>
+<form method="post" action="/admin/backup/export"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<button class="primary">Download Full Backup</button></form>
+<h2>Restore Site</h2>
+<p>Choose a trusted ezInk backup. This replaces the site and administrator account, keeps this server’s address and mode, and signs everyone out. A copy of the previous site stays on the server.</p>
+<form method="post" action="/admin/backup/import" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<label>Backup archive (.tar.gz)<input type="file" name="archive" accept=".tar.gz,.gz,application/gzip" required></label>
+<p class="muted">Up to 2 GiB of uncompressed files. Save any open edits before restoring.</p>
+<label><input type="checkbox" name="confirm" value="replace" required> Replace this site and sign in with the account from the backup.</label>
+<button class="danger">Restore from Backup</button>
+</form></div>{{template "bottom" .}}{{end}}
 {{define "account"}}{{template "top" .}}<p class="intro">Update the administrator login. Saving changes signs out all sessions.</p>
 <form class="stack-form" method="post" action="/admin/account"><input type="hidden" name="csrf" value="{{.CSRF}}">
 <label>Username<input name="username" value="{{.Username}}" autocomplete="username" maxlength="100" required></label>
 <label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label>
 <label>New password<input type="password" name="password" autocomplete="new-password" minlength="12" placeholder="Leave blank to keep current password"></label>
 <label>Confirm new password<input type="password" name="confirm_password" autocomplete="new-password"></label>
-<button class="primary">Save account</button></form>{{template "bottom" .}}{{end}}
+<button class="primary">Save Account</button></form>{{template "bottom" .}}{{end}}
 {{define "releases"}}{{template "top" .}}
 <p class="intro">Public snapshots preserve the site as it appeared at publication. Drafts remain in the editor.</p>
-<p class="muted">{{.Version}} · <a href="/admin/storage">Storage overview</a></p>
-<form method="get" action="/admin/releases" class="page-actions"><label>Keep the latest <input type="number" name="keep" min="1" max="10000" required value="{{.Keep}}"></label><button>Preview cleanup</button></form>
-{{if .Cleanup}}<section class="notice"><h2>Cleanup preview</h2>
-{{if .Plan.Count}}<p>{{.Plan.Count}} releases · {{.Plan.Bytes}} bytes</p>
+<p class="muted">{{.Version}} · <a href="/admin/storage">Storage Overview</a></p>
+<form method="get" action="/admin/releases" class="page-actions"><label>Keep the latest <input type="number" name="keep" min="1" max="10000" required value="{{.Keep}}"></label><button>Preview Cleanup</button></form>
+{{if .Cleanup}}<section class="notice"><h2>Cleanup Preview</h2>
+{{if .Plan.Count}}<p>{{.Plan.Count}} releases · {{.Plan.Bytes}} logical bytes. Actual space freed may differ when files share storage.</p>
 <ul>{{range .Plan.Releases}}{{if .Candidate}}<li><code>{{.ID}}</code> · {{.Created}}</li>{{end}}{{end}}</ul>
 <form method="post" action="/admin/releases/cleanup" data-confirm="Permanently remove the listed releases?">
 <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="keep" value="{{.Keep}}"><input type="hidden" name="token" value="{{.Plan.Token}}">
-<label class="check"><input type="checkbox" name="confirm" required value="yes">I confirm permanent removal of these releases.</label><button class="danger">Remove listed releases</button>
+<label class="check"><input type="checkbox" name="confirm" required value="yes">I confirm permanent removal of these releases.</label><button class="danger">Remove Listed Releases</button>
 </form>{{else}}<p>No releases eligible for cleanup.</p>{{end}}</section>{{end}}
 <ul class="plain-list releases">{{range .Plan.Releases}}<li>
 <div><strong>{{if eq .Status "active"}}Current{{else if .Removing}}Removing{{else if eq .Status "previous"}}Previous{{else}}Pending{{end}}</strong> · {{.Created}} {{if .Protected}} · Protected{{else if .Keep}} · Automatically protected{{end}}</div>
 <p>{{.Summary}}</p><p class="muted">{{.Posts}} posts · {{.Pages}} pages · {{.Files}} files</p>
 {{if and (eq .Status "previous") (not .Removing)}}<div class="release-actions">
-<a class="button" href="/admin/releases/compare?to={{.ID}}">View changes</a>
-<a class="button" href="/admin/releases/compare?to={{.ID}}&amp;rollback=1">Review rollback</a>
-<form method="post" action="/admin/releases/protect"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button name="protect" value="{{if .Protected}}0{{else}}1{{end}}">{{if .Protected}}Remove protection{{else}}Protect{{end}}</button></form></div>{{end}}
+<a class="button" href="/admin/releases/compare?to={{.ID}}">View Changes</a>
+<a class="button" href="/admin/releases/compare?to={{.ID}}&amp;rollback=1">Review Rollback</a>
+<form method="post" action="/admin/releases/protect"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><button name="protect" value="{{if .Protected}}0{{else}}1{{end}}">{{if .Protected}}Remove Protection{{else}}Protect{{end}}</button></form></div>{{end}}
 <details><summary>Release ID</summary><code>{{.ID}}</code></details>
 </li>{{end}}</ul>{{template "bottom" .}}{{end}}
 {{define "release-compare"}}{{template "top" .}}
@@ -251,9 +306,9 @@
 <ul>{{if .ReleaseDiff.Settings}}<li>Site settings change</li>{{end}}{{if .ReleaseDiff.Navigation}}<li>Navigation changes</li>{{end}}{{if .ReleaseDiff.Categories}}<li>Category names change</li>{{end}}{{if .ReleaseDiff.Theme}}<li>Theme changes</li>{{end}}</ul>
 {{if .RollbackPreview}}<form method="post" action="/admin/releases/rollback"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="id" value="{{.ReleaseDiff.To}}"><input type="hidden" name="from" value="{{.ReleaseDiff.From}}">
 <label class="check"><input type="checkbox" name="confirm" value="yes" required> I confirm the public site changes shown above.</label>
-<div class="page-actions"><button class="primary">Restore this release</button><a href="/admin/releases">Cancel</a></div></form>
-{{else}}<p><a href="/admin/releases">Back to releases</a></p>{{end}}{{template "bottom" .}}{{end}}
+<div class="page-actions"><button class="primary">Restore This Release</button><a href="/admin/releases">Cancel</a></div></form>
+{{else}}<p><a href="/admin/releases">Back to Releases</a></p>{{end}}{{template "bottom" .}}{{end}}
 {{define "storage"}}{{template "top" .}}
-<p class="intro">Measured on request. Release and media values are logical file sizes. The uncompressed estimate excludes configuration and custom themes and does not predict compressed archive size.</p>
+<p class="intro">Measured on request. Release and media values are logical file sizes; shared storage is counted for each file. Actual disk space freed by cleanup may be smaller and cannot be predicted from these figures. The uncompressed estimate excludes configuration and custom themes and does not predict compressed archive size.</p>
 <dl class="storage-list">{{range .Storage}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
-<p><a href="/admin/releases">Back to releases</a></p>{{template "bottom" .}}{{end}}
+<p><a href="/admin/releases">Back to Releases</a></p>{{template "bottom" .}}{{end}}

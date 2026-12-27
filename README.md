@@ -74,7 +74,6 @@ Use sentence case for field labels, select options, statuses, instructions and e
 
 ## Documentation
 
-- [v1.6 upgrade guide](docs/V1_6_UPGRADE.md), [rollback guide](docs/V1_6_ROLLBACK.md), [release notes](docs/V1_6_RELEASE_NOTES.md), and [performance and storage](docs/V1_6_PERFORMANCE.md)
 - [Media Library and upgrade guide](docs/MEDIA_LIBRARY.md)
 - [Configuration](docs/CONFIG.md), [themes](docs/THEMES.md), and [backup and restore](docs/BACKUP.md)
 - [Operations](docs/OPERATIONS.md) and [known limitations](docs/LIMITATIONS.md)

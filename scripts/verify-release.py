@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory(prefix="ezink release test ") as tmp:
     proc = start(restored, base)
     try:
         assert get("/archives/1") == public
-        assert "Log in" in get("/admin/login")
+        assert "Log In" in get("/admin/login")
     finally:
         stop(proc)
     print("Release acceptance passed: init, login, upload, original checksum, publish, lock, backup, restore, export and restart.")

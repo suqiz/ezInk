@@ -118,7 +118,7 @@ func (a *App) untrash(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) history(w http.ResponseWriter, r *http.Request) {
-	p := basePage(r, "Revision history")
+	p := basePage(r, "Revision History")
 	p.ContentID = id(r)
 	c, e := a.Store.Content(p.ContentID)
 	if e != nil {
@@ -199,7 +199,7 @@ func mediaFilter(r *http.Request, loc *time.Location) (store.MediaFilter, error)
 }
 
 func (a *App) mediaDetails(w http.ResponseWriter, r *http.Request) {
-	p := basePage(r, "Image details")
+	p := basePage(r, "Image Details")
 	p.Detail = chi.URLParam(r, "id")
 	p.Back = mediaBack(r.URL.Query().Get("back"))
 	result, e := a.Store.MediaPage(store.MediaFilter{IDs: []string{p.Detail}, Limit: 1})

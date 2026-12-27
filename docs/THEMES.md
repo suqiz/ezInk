@@ -18,3 +18,7 @@ Preview the theme in the admin interface, then save and publish the settings. Mi
 ## v1.3 default theme
 
 Typography, colors, and static output were updated in render version 6. Older custom themes may still define only list, single, and notfound. Theme Preview reads pending settings. Site Preview reads published settings.
+
+Render version 7 exposes an optional `{{.Logo}}` image URL for the site title and sets `{{.Icon}}` to the uploaded browser icon or the theme's ink.svg fallback. Omit the MIME type on the icon link so both PNG and SVG work. The default theme keeps the title alone when the logo is empty.
+
+In Site settings, **Save & preview** saves a draft and opens the home page with published posts and pages. Local links stay in the private preview. External links are disabled. **Save & publish** applies the form and pending category names. RSS feed entries only limits /feed. **Homepage posts per page** sets the homepage page size independently (1–1,000, default 10). Category pages continue to show up to ten posts.

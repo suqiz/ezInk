@@ -18,9 +18,12 @@ func (a *App) cookie(w http.ResponseWriter, name, value, p string, age int) {
 func (a *App) loginGet(w http.ResponseWriter, r *http.Request) {
 	token := auth.Token()
 	a.cookie(w, "ezink_login", token, "/admin/login", 600)
-	p := page{Title: "Log in", CSRF: token}
+	p := page{Title: "Log In", CSRF: token}
 	if r.URL.Query().Get("changed") == "1" {
 		p.Message = "Account updated. Sign in with your new credentials."
+	}
+	if r.URL.Query().Get("restored") == "1" {
+		p.Message = "Site restored. Sign in with the administrator credentials from the backup."
 	}
 	a.show(w, "login", p)
 }
@@ -133,7 +136,7 @@ func (a *App) logout(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/admin/login", 303)
 }
 func (a *App) accountGet(w http.ResponseWriter, r *http.Request) {
-	p := basePage(r, "Admin account")
+	p := basePage(r, "Admin Account")
 	user, _, e := a.Store.User()
 	if e != nil {
 		fail(w, e)
@@ -148,7 +151,7 @@ func (a *App) accountPost(w http.ResponseWriter, r *http.Request) {
 		fail(w, e)
 		return
 	}
-	p := basePage(r, "Admin account")
+	p := basePage(r, "Admin Account")
 	p.Username = strings.TrimSpace(r.FormValue("username"))
 	invalid := func(message string) {
 		p.Message = message

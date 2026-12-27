@@ -121,7 +121,7 @@ func TestFuturePublicationRequiresConfirmation(t *testing.T) {
 	single := url.Values{"csrf": {csrf}, "revision": {fmt.Sprint(rev)}}
 	w := c.request("POST", fmt.Sprintf("/admin/content/%d/publish", id), single, true)
 	c.expect(w, 200)
-	if !strings.Contains(w.Body.String(), "Confirm publication") {
+	if !strings.Contains(w.Body.String(), "Confirm Publication") {
 		t.Fatal("missing confirmation")
 	}
 	batch := url.Values{"csrf": {csrf}, "revision": {fmt.Sprintf("%d:%d", id, rev)}, "kind": {"post"}}

@@ -96,6 +96,16 @@ func (a *App) previewRevision(w http.ResponseWriter, rev store.Revision, kind st
 	}
 	post := render.MakePost(s, rev, body)
 	v := render.View{Site: render.PublicSite(s), Title: post.Title, Description: post.Excerpt, Language: post.Language, Post: post, Preview: true, PreviewKind: kind}
+	suffix := ""
+	if kind == "Site" {
+		suffix = "?published=1"
+	}
+	if len(s.Logo) > 0 {
+		v.Logo = "/admin/branding/logo" + suffix
+	}
+	if len(s.Icon) > 0 {
+		v.Icon = "/admin/branding/icon" + suffix
+	}
 	if kind == "Site" {
 		if rev.PublicID == 0 && rev.Kind == "post" {
 			v.Post.URL = ""

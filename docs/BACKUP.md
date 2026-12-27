@@ -30,6 +30,6 @@ Markdown exports include current content, revisions, media, and site metadata. T
 
 The schema 4 migration saves a pre-migration database snapshot. Back up the entire instance with the old version before upgrading and retain the old program and instance. An older program cannot open an upgraded database.
 
-Newer versions can restore trusted older archives. Across render versions, restoration verifies historical public snapshots and rebuilds output with the new renderer. Within the same render version, file checksums are compared. See the [v1.2 upgrade guide](V1_2_UPGRADE.md) and [v1.3 upgrade guide](V1_3_UPGRADE.md).
+Newer versions can restore trusted older archives. Across render versions, restoration verifies historical public snapshots and rebuilds output with the new renderer. Within the same render version, file checksums are compared.
 
 Release pruning permanently removes unprotected historical releases. Preview the operation and keep a full backup. The current release, most recent rollback release, and manually protected releases are retained.

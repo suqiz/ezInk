@@ -1,0 +1,12 @@
+CREATE TABLE users (id INTEGER PRIMARY KEY CHECK(id=1), username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL);
+CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, csrf TEXT NOT NULL, expires TEXT NOT NULL);
+CREATE TABLE content (id INTEGER PRIMARY KEY, public_id INTEGER NOT NULL UNIQUE, kind TEXT NOT NULL CHECK(kind IN ('post','page')), current_revision INTEGER, published_revision INTEGER, deleted_at TEXT);
+CREATE TABLE revisions (id INTEGER PRIMARY KEY, content_id INTEGER NOT NULL REFERENCES content(id), title TEXT NOT NULL, slug TEXT NOT NULL, body TEXT NOT NULL, summary TEXT NOT NULL, language TEXT NOT NULL, date TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX revisions_content ON revisions(content_id, id);
+CREATE TABLE categories (id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, name TEXT NOT NULL, published_name TEXT);
+CREATE TABLE revision_categories (revision_id INTEGER NOT NULL REFERENCES revisions(id), category_id INTEGER NOT NULL REFERENCES categories(id), PRIMARY KEY(revision_id, category_id));
+CREATE TABLE media (id TEXT PRIMARY KEY, original TEXT NOT NULL, storage TEXT NOT NULL UNIQUE, mime TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, digest TEXT NOT NULL);
+CREATE TABLE revision_media (revision_id INTEGER NOT NULL REFERENCES revisions(id), media_id TEXT NOT NULL REFERENCES media(id), PRIMARY KEY(revision_id, media_id));
+CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id=1), draft TEXT NOT NULL, published TEXT NOT NULL);
+CREATE TABLE releases (id TEXT PRIMARY KEY, status TEXT NOT NULL, created TEXT NOT NULL, manifest TEXT NOT NULL);
+CREATE TABLE source_map (source TEXT NOT NULL, kind TEXT NOT NULL, source_id TEXT NOT NULL, content_id INTEGER NOT NULL REFERENCES content(id), digest TEXT NOT NULL, baseline INTEGER NOT NULL, PRIMARY KEY(source,kind,source_id));

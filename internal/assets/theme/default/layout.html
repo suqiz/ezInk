@@ -1,0 +1,114 @@
+{{define "head"}}<!doctype html>
+<html lang="{{.Language}}">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ {{if .Preview}}<meta name="robots" content="noindex,nofollow">{{end}}
+ <title>{{.Title}}{{if and (not .Home) (ne .Title .Site.Title)}} · {{.Site.Title}}{{end}}</title>
+ <meta name="description" content="{{.Description}}">
+ {{if .Canonical}}<link rel="canonical" href="{{.Canonical}}"><meta property="og:url" content="{{.Canonical}}">{{end}}
+ <meta property="og:title" content="{{.Title}}">
+ <meta property="og:description" content="{{.Description}}">
+ <meta property="og:type" content="{{.Type}}">
+ <meta property="og:site_name" content="{{.Site.Title}}">
+ {{if .Image}}<meta property="og:image" content="{{.Image}}">{{end}}
+ {{if .Icon}}<link rel="icon" href="{{.Icon}}" type="image/svg+xml">{{end}}
+ <link rel="stylesheet" href="{{.CSS}}">
+ <link rel="alternate" type="application/rss+xml" title="RSS" href="/feed">
+</head>
+<body id="top">
+ <a class="skip" href="#content">Skip to content</a>
+ {{if .PreviewKind}}<p class="preview-label">{{.PreviewKind}} preview · Private</p>{{end}}
+ <header class="site-header">
+  <div class="masthead">
+   <a class="brand" href="/">{{.Site.Title}}</a>
+   <nav aria-label="Main navigation">
+    {{range .Site.Navigation}}<a href="{{.URL}}">{{.Label}}</a>{{end}}
+    {{if not .Site.HasArchive}}<a href="/archives">Archive</a>{{end}}
+   </nav>
+  </div>
+  {{if and .Home .Site.Subtitle}}<p class="subtitle">{{.Site.Subtitle}}</p>{{end}}
+ </header>
+ <main id="content">
+{{end}}
+
+{{define "foot"}}
+ </main>
+ <footer class="site-footer">
+  <span>{{.Site.License}}</span>
+  <nav aria-label="Footer"><a href="/feed">RSS</a><a href="#top">Top ↑</a></nav>
+ </footer>
+</body>
+</html>
+{{end}}
+
+{{define "meta"}}
+<p class="meta"><time datetime="{{.Published}}">{{.Date}}</time>
+ {{range .Categories}}<span>·</span> <a href="/archives/category/{{.Slug}}">{{.Name}}</a>{{end}}
+</p>
+{{end}}
+
+{{define "list"}}{{template "head" .}}
+ {{if .Heading}}<header class="list-heading"><h1>{{.Heading}}</h1><p class="count">{{.Total}} {{if eq .Total 1}}post{{else}}posts{{end}}</p></header>
+ {{else}}<h1 class="sr-only">{{.Title}}</h1>{{end}}
+ <div class="journal{{if .Home}} journal-home{{end}}">
+ {{range $i, $post := .Posts}}
+ <article class="entry listing{{if and $.Home (eq $i 0)}} featured{{end}}" lang="{{.Language}}">
+  {{if and $.Home (eq $i 0)}}<p class="section-label">Latest entry</p>{{end}}
+  <header>{{template "meta" .}}<h2><a href="{{.URL}}">{{.Title}}</a></h2></header>
+  {{if .Excerpt}}<p class="excerpt">{{.Excerpt}}</p>{{end}}
+ </article>
+ {{else}}<p class="empty">No posts yet.</p>{{end}}
+ </div>
+ {{if or .Prev .Next}}<nav class="pagination" aria-label="Pagination">
+  {{if .Prev}}<a href="{{.Prev}}">← Newer posts</a>{{end}}
+  {{if .Next}}<a href="{{.Next}}">Older posts →</a>{{end}}
+ </nav>{{end}}
+{{template "foot" .}}{{end}}
+
+{{define "single"}}{{template "head" .}}
+ <article class="entry reading-entry" lang="{{.Post.Language}}"{{if eq .Post.Kind "post"}} itemscope itemtype="https://schema.org/Article"{{if .Canonical}} itemid="{{.Canonical}}"{{end}}{{end}}>
+  {{if eq .Post.Kind "post"}}
+  <meta itemprop="description" content="{{.Description}}">
+  <meta itemprop="datePublished" content="{{.Post.Published}}">
+  {{if .Canonical}}<link itemprop="mainEntityOfPage" href="{{.Canonical}}">{{end}}
+  {{if .Image}}<link itemprop="image" href="{{.Image}}">{{end}}
+  {{if .Site.Author}}<span itemprop="author" itemscope itemtype="https://schema.org/Person" hidden><meta itemprop="name" content="{{.Site.Author}}"></span>{{end}}
+  {{end}}
+  <header class="entry-header">
+   <h1{{if eq .Post.Kind "post"}} itemprop="headline"{{end}}>{{.Post.Title}}</h1>
+   {{if ne .Post.Kind "page"}}{{template "meta" .Post}}{{end}}
+  </header>
+  {{if ge (len .Post.Headings) 3}}
+  <details class="toc">
+   <summary>Contents</summary>
+   <ol>{{range .Post.Headings}}<li class="{{.Level}}"><a href="#{{.ID}}">{{.Title}}</a></li>{{end}}</ol>
+  </details>
+  {{end}}
+  <div class="body"{{if eq .Post.Kind "post"}} itemprop="articleBody"{{end}}>{{.Post.HTML}}</div>
+ </article>
+ {{if or .Older .Newer}}
+ <nav class="adjacent" aria-label="Adjacent posts">
+  {{with .Older}}<a href="{{.URL}}"><span>← Older</span>{{.Title}}</a>{{end}}
+  {{with .Newer}}<a class="newer" href="{{.URL}}"><span>Newer →</span>{{.Title}}</a>{{end}}
+ </nav>
+ {{end}}
+{{template "foot" .}}{{end}}
+
+{{define "archive"}}{{template "head" .}}
+ <h1>Archive</h1>
+ <p class="count">{{.Total}} {{if eq .Total 1}}post{{else}}posts{{end}}</p>
+ <div class="archive">
+ {{range .Years}}
+  <section>
+   <h2>{{.Label}}</h2>
+   <ol>{{range .Posts}}<li><time datetime="{{.Published}}">{{.ShortDate}}</time><a lang="{{.Language}}" href="{{.URL}}">{{.Title}}</a></li>{{end}}</ol>
+  </section>
+ {{else}}<p class="empty">No posts yet.</p>{{end}}
+ </div>
+{{template "foot" .}}{{end}}
+
+{{define "notfound"}}{{template "head" .}}
+ <h1>Page not found</h1>
+ <p><a href="/">Return home</a> or <a href="/archives">browse the archive</a>.</p>
+{{template "foot" .}}{{end}}

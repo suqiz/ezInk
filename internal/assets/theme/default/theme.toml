@@ -1,0 +1,4 @@
+name = "Default"
+template = "layout.html"
+stylesheet = "style.css"
+assets = ["ink.svg"]

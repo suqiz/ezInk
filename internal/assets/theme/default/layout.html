@@ -12,7 +12,7 @@
  <meta property="og:type" content="{{.Type}}">
  <meta property="og:site_name" content="{{.Site.Title}}">
  {{if .Image}}<meta property="og:image" content="{{.Image}}">{{end}}
- {{if .Icon}}<link rel="icon" href="{{.Icon}}" type="image/svg+xml">{{end}}
+ {{if .Icon}}<link rel="icon" href="{{.Icon}}">{{end}}
  <link rel="stylesheet" href="{{.CSS}}">
  <link rel="alternate" type="application/rss+xml" title="RSS" href="/feed">
 </head>
@@ -21,7 +21,7 @@
  {{if .PreviewKind}}<p class="preview-label">{{.PreviewKind}} preview · Private</p>{{end}}
  <header class="site-header">
   <div class="masthead">
-   <a class="brand" href="/">{{.Site.Title}}</a>
+   <a class="brand" href="/">{{if .Logo}}<img class="site-logo" src="{{.Logo}}" alt="">{{end}}{{.Site.Title}}</a>
    <nav aria-label="Main navigation">
     {{range .Site.Navigation}}<a href="{{.URL}}">{{.Label}}</a>{{end}}
     {{if not .Site.HasArchive}}<a href="/archives">Archive</a>{{end}}
@@ -52,9 +52,8 @@
  {{if .Heading}}<header class="list-heading"><h1>{{.Heading}}</h1><p class="count">{{.Total}} {{if eq .Total 1}}post{{else}}posts{{end}}</p></header>
  {{else}}<h1 class="sr-only">{{.Title}}</h1>{{end}}
  <div class="journal{{if .Home}} journal-home{{end}}">
- {{range $i, $post := .Posts}}
- <article class="entry listing{{if and $.Home (eq $i 0)}} featured{{end}}" lang="{{.Language}}">
-  {{if and $.Home (eq $i 0)}}<p class="section-label">Latest entry</p>{{end}}
+ {{range .Posts}}
+ <article class="entry listing" lang="{{.Language}}">
   <header>{{template "meta" .}}<h2><a href="{{.URL}}">{{.Title}}</a></h2></header>
   {{if .Excerpt}}<p class="excerpt">{{.Excerpt}}</p>{{end}}
  </article>
